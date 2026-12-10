@@ -125,6 +125,7 @@ td.n{text-align:right;white-space:nowrap}
 .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:14px;border-top:1px solid var(--line);padding-top:12px}.facts span{color:var(--mute)}
 .sold{background:#ffe0e0;color:#8a0000;font-weight:700;border-radius:10px;padding:10px 12px;margin:0}.insn{font-size:15px;margin:0}
 .soldt{display:block;font-size:13px;font-weight:700;color:#b00020}
+.follow{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}.follow small{margin-top:-6px}
 .ok{font-size:13px;font-weight:700;color:#0f7a4a}
 @media(min-width:901px){.fnav{position:sticky;top:60px;background:var(--bg);z-index:5}}
 @media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -319,7 +320,7 @@ function renderFicha(id){
     <div class="bigdate"><div class="bib"><b>${f.getDate()}</b><span>${MES[f.getMonth()]} ${f.getFullYear()}</span></div>
       <div class="meta" style="margin:0"><div><span style="text-transform:capitalize">${DIAL[f.getDay()]}</span>${has(r['Hora salida'])?' · salida '+esc(r['Hora salida'])+' h':''}</div><div>${esc(lugar)}</div>${has(r['Organizador'])?`<div>Organiza ${esc(r['Organizador'])}</div>`:''}</div></div>
     <div class="meter"><div class="bar"><i style="width:${Math.round(sc/8*100)}%"></i></div><span>${sc===8?'Ficha completa':`Ficha con ${sc} de 8 secciones`}</span></div>
-    ${pasada?'<p class="note">Esta carrera ya pasó.</p>':r['Ficha']==='Por confirmar'?'<p class="note">Algunos datos están por confirmar con el organizador. Confírmalos antes de viajar.</p>':''}
+    ${pasada?'<p class="note">Esta carrera ya pasó.</p>':r['Ficha']==='Por confirmar'?`<p class="note">Algunos datos están por confirmar con el organizador. Confírmalos antes de viajar${src?`: <a href="${esc(src.u)}" target="_blank" rel="noopener">ver la publicación original</a>`:''}.</p>`:''}
   </div></div>
   <div class="band"><div class="wrap fgrid">
     <div><div class="fnav">${PARTS.slice(0,7).map(([i,l,ok])=>`<a class="chip${ok(r)?'':' off'}" href="#carrera-${esc(r.ID)}" data-go="f-${i}">${l}</a>`).join('')}</div>${body}</div>
@@ -328,6 +329,7 @@ function renderFicha(id){
       ${precios.length?`<table class="pt">${precios.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="n"><b>${esc(b)}</b></td></tr>`).join('')}</table>`:`<div class="price" style="text-align:left"><b>${esc(has(r['Costo'])?money(r['Costo']):'Costo por confirmar')}</b>${has(r['Costo día de carrera'])?`<small>El día de la carrera: ${esc(money(r['Costo día de carrera']))}</small>`:''}</div>`}
       ${ins?`<a class="btn p" href="${esc(ins.u)}" rel="noopener" target="_blank">Inscribirme</a>`:has(r['Inscripción'])?`<p class="${/agotad/i.test(r['Inscripción'])?'sold':'insn'}">${esc(r['Inscripción'])}</p>`:`<small>La inscripción es directamente con el organizador${has(r['Contacto público'])?': '+contacto(r['Contacto público']):'.'}</small>`}
       <div class="facts"><span>Salida</span><b>${esc(has(r['Hora salida'])?r['Hora salida']+' h':'por confirmar')}</b><span>Números</span><b>${esc(kit.length?(kit[0][0]?kit[0][0]+': ':'')+kit[0][1]:'por confirmar')}</b><span>Lugar</span><b>${esc(has(r['Salida y meta'])?r['Salida y meta']:lugar)}</b></div>
+      ${(()=>{const L=[];const fl=link(r['Flyer']);if(fl)L.push({t:'Flyer original',u:fl.u});if(src)L.push({t:'Publicación de donde sacamos los datos',u:src.u});for(const x of redes)if(!L.some(y=>y.u===x.u))L.push({t:'Organizador en '+x.t,u:x.u});return L.length?`<div class="follow"><b>Sigue la carrera en su fuente</b><small>Ahí el organizador publica cambios y avisos.</small>${L.map(x=>`<a class="btn s sm" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join('')}</div>`:''})()}
       <button class="btn s" id="share" type="button">Copiar enlace para compartir</button>
       <small>¿Ves un dato mal? <a href="#organizadores">Avísanos</a>.</small>
     </aside>

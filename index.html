@@ -123,6 +123,8 @@ td.n{text-align:right;white-space:nowrap}
 .meter{display:flex;align-items:center;gap:12px;margin-top:16px;color:#d9d8de;font-size:15px;flex-wrap:wrap}
 .meter .bar{width:180px;height:8px;border-radius:9px;background:#ffffff26;overflow:hidden}.meter i{display:block;height:100%;background:var(--sun)}
 .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:14px;border-top:1px solid var(--line);padding-top:12px}.facts span{color:var(--mute)}
+.sold{background:#ffe0e0;color:#8a0000;font-weight:700;border-radius:10px;padding:10px 12px;margin:0}.insn{font-size:15px;margin:0}
+.soldt{display:block;font-size:13px;font-weight:700;color:#b00020}
 .ok{font-size:13px;font-weight:700;color:#0f7a4a}
 @media(min-width:901px){.fnav{position:sticky;top:60px;background:var(--bg);z-index:5}}
 @media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -234,13 +236,14 @@ const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-
 const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
 const money=n=>typeof n==='number'?'$'+n.toLocaleString('es-MX',{maximumFractionDigits:0}):String(n);
 const link=v=>{const m=/^\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)$/.exec(String(v||'').trim());if(m)return{t:m[1],u:m[2]};if(/^https?:\/\/\S+$/.test(String(v||'').trim()))return{t:'Abrir enlace',u:String(v).trim()};return null};
-const has=v=>v!==null&&v!==undefined&&String(v).trim()!=='';
+const has=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&!/^por (confirmar|anunciar)/i.test(String(v).trim());
+const links=v=>[...String(v||'').matchAll(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g)].map(m=>({t:m[1],u:m[2]}));
 let R=[];
 
 const raceRow=r=>{const f=pd(r['Fecha']);const p=has(r['Costo'])?money(r['Costo']):'';
   return `<a class="race" href="#carrera-${esc(r.ID)}"><div class="date"><b>${f.getDate()}</b><span>${MES[f.getMonth()].slice(0,3)}</span><span>${DIA[f.getDay()]}</span></div>
   <div><h3>${esc(r['Carrera'])}</h3><div class="meta"><span class="tag ${esc(r['Disciplina'])}">${esc(r['Disciplina']||'Ciclismo')}</span><span>${esc(r['Ciudad'])}${has(r['Ciudad'])?', ':''}${esc(r['Estado'])}</span>${has(r['Distancias'])?`<span>${esc(r['Distancias'])}</span>`:''}${has(r['Organizador'])?`<span>${esc(r['Organizador'])}</span>`:''}</div></div>
-  <div class="price">${p?`<b>${esc(p)}</b>`:'<small>Costo por confirmar</small>'}${completa(r)?'<span class="ok">Ficha completa</span>':`<small>Ficha ${score(r)} de 8</small>`}</div></a>`};
+  <div class="price">${p?`<b>${esc(p)}</b>`:'<small>Costo por confirmar</small>'}${/agotad/i.test(r['Inscripción']||'')?'<span class="soldt">Cupo lleno</span>':''}${completa(r)?'<span class="ok">Ficha completa</span>':`<small>Ficha ${score(r)} de 8</small>`}</div></a>`};
 
 const upcoming=()=>R.filter(r=>pd(r['Fecha'])>=today());
 
@@ -269,11 +272,11 @@ function renderList(){
   $('#list').innerHTML=out+'</div>';
 }
 
-function contacto(v){const s=String(v);const dig=s.replace(/\D/g,'');const num=dig.length===10?dig:null;
+function contacto(v){if(/ · /.test(String(v)))return String(v).split(' · ').map(contacto).join(' · ');const s=String(v);const dig=s.replace(/\D/g,'');const num=dig.length===10?dig:null;
   if(!num)return esc(s);
   const wa=/whats/i.test(s)?`<a href="https://wa.me/52${num}" rel="noopener" target="_blank">${esc(s)}</a>`:`<a href="tel:+52${num}">${esc(s)}</a>`;return wa}
 
-const lines=v=>has(v)?String(v).split(/\n|;\s*(?=\S)/).map(s=>s.trim()).filter(Boolean):[];
+const lines=v=>{if(!has(v))return[];const t=String(v);return t.split(t.includes('\n')?/\n/:/;\s*(?=\S)/).map(s=>s.trim()).filter(Boolean)};
 const mapUrl=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
 const PARTS=[['res','Resumen',r=>has(r['Distancias'])||has(r['Categorías'])],['hor','Horarios',r=>has(r['Horarios del día'])],['kit','Números y kit',r=>has(r['Entrega de kit'])||has(r['Kit incluye'])],['sal','Salida',r=>has(r['Salida y meta'])],['ruta','Ruta',r=>has(r['Ruta y abastecimientos'])||has(r['Ruta GPX'])],['prem','Premiación',r=>has(r['Premiación'])],['conv','Convocatoria',r=>!!(link(r['Convocatoria / flyer'])||has(r['Flyer'])||has(r['Reglas']))],['cost','Costo',r=>has(r['Costo'])||has(r['Precios'])]];
 const score=r=>PARTS.filter(p=>p[2](r)).length;
@@ -299,7 +302,7 @@ function renderFicha(id){
   const kit=lines(r['Entrega de kit']).map(l=>{const m=/^([^:]{3,40}):\s*(.+)$/.exec(l);return m?[m[1],m[2]]:['',l]});
   const kv=[[has(r['Hora salida'])?r['Hora salida']:'—','salida'],[has(r['Distancias'])?r['Distancias']:'—','distancia'],[has(r['Desnivel'])?r['Desnivel']:'—','desnivel positivo'],[cats.length||'—','categorías']];
   const precios=lines(r['Precios']).map(l=>{const m=/^(.+?):\s*(.+)$/.exec(l);return m?[m[1],m[2]]:[l,'']});
-  const redes=lines(r['Redes del organizador']).map(link).filter(Boolean);
+  const redes=links(r['Redes del organizador']);
   const body=
    sec('res','Resumen',`<div class="kv">${kv.map(([b,s])=>`<div><b>${esc(b)}</b><span>${s}</span></div>`).join('')}</div>${cats.length?`<div class="chips">${cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:falta('las categorías')}${has(r['Serial'])?`<p>Fecha del serial <b>${esc(r['Serial'])}</b>.</p>`:''}`)+
    sec('hor','Horarios del día',hor.length?`<div class="sched">${hor.map(([h,t])=>`<div><b>${esc(h)}</b><span>${esc(t)}</span></div>`).join('')}</div>`:falta('los horarios del día'))+
@@ -307,7 +310,7 @@ function renderFicha(id){
    sec('sal','Salida y meta',has(r['Salida y meta'])?`<div class="card"><b class="big">${esc(r['Salida y meta'])}</b><p>${esc(lugar)}</p><a class="btn s sm" href="${esc(ubi?ubi.u:mapUrl(r['Salida y meta']+', '+lugar))}" target="_blank" rel="noopener">Cómo llegar</a></div>`:falta('el punto exacto de salida y meta'))+
    sec('ruta','Ruta',(has(r['Ruta y abastecimientos'])?`<p>${lines(r['Ruta y abastecimientos']).map(esc).join('<br>')}</p>`:falta('el detalle de la ruta y los abastecimientos'))+(gpx?`<a class="btn s sm" href="${esc(gpx.u)}" target="_blank" rel="noopener">Ver ruta (${esc(gpx.t==='Abrir enlace'?'mapa':gpx.t)})</a>`:''))+
    sec('prem','Premiación',has(r['Premiación'])?premHTML(r['Premiación']):falta('la premiación'))+
-   sec('conv','Convocatoria y reglas',(has(r['Flyer'])?`<a href="${esc(link(r['Flyer'])?link(r['Flyer']).u:r['Flyer'])}" target="_blank" rel="noopener"><img class="flyer" src="${esc(link(r['Flyer'])?link(r['Flyer']).u:r['Flyer'])}" alt="Flyer de ${esc(r['Carrera'])}" loading="lazy"></a>`:'')+(conv?`<div class="card row"><b>Convocatoria oficial</b><a class="btn p sm" href="${esc(conv.u)}" target="_blank" rel="noopener">Ver convocatoria</a></div>`:'')+(has(r['Reglas'])?`<ul class="rules">${lines(r['Reglas']).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:(!conv&&!has(r['Flyer'])?falta('la convocatoria oficial'):''))+
+   sec('conv','Convocatoria y reglas',(()=>{if(!has(r['Flyer']))return'';const fl=link(r['Flyer']);const u=fl?fl.u:String(r['Flyer']).trim();return /\.(jpe?g|png|webp)$/i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener"><img class="flyer" src="${esc(u)}" alt="Flyer de ${esc(r['Carrera'])}" loading="lazy"></a>`:`<div class="card row"><b>Flyer de la carrera</b><a class="btn s sm" href="${esc(u)}" target="_blank" rel="noopener">Ver flyer</a></div>`})()+(conv?`<div class="card row"><b>Convocatoria oficial</b><a class="btn p sm" href="${esc(conv.u)}" target="_blank" rel="noopener">Ver convocatoria</a></div>`:'')+(has(r['Reglas'])?`<ul class="rules">${lines(r['Reglas']).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:(!conv&&!has(r['Flyer'])?falta('la convocatoria oficial'):''))+
      `<p>${has(r['Organizador'])?`Organiza <b>${esc(r['Organizador'])}</b>. `:''}${has(r['Contacto público'])?`Dudas: ${contacto(r['Contacto público'])}`:''}</p>${redes.length?`<div class="chips">${redes.map(x=>`<a class="chip" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join('')}</div>`:''}${src?`<p class="srcl">Fuente: <a href="${esc(src.u)}" rel="noopener" target="_blank">${esc(src.t)}</a></p>`:''}`);
   v.innerHTML=`<div class="band fhero"><div class="wrap">
     <a class="back" href="#calendario">← Calendario</a>
@@ -323,7 +326,7 @@ function renderFicha(id){
     <aside class="side">
       <h3>Inscripción</h3>
       ${precios.length?`<table class="pt">${precios.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="n"><b>${esc(b)}</b></td></tr>`).join('')}</table>`:`<div class="price" style="text-align:left"><b>${esc(has(r['Costo'])?money(r['Costo']):'Costo por confirmar')}</b>${has(r['Costo día de carrera'])?`<small>El día de la carrera: ${esc(money(r['Costo día de carrera']))}</small>`:''}</div>`}
-      ${ins?`<a class="btn p" href="${esc(ins.u)}" rel="noopener" target="_blank">Inscribirme</a>`:`<small>La inscripción es directamente con el organizador${has(r['Contacto público'])?': '+contacto(r['Contacto público']):'.'}</small>`}
+      ${ins?`<a class="btn p" href="${esc(ins.u)}" rel="noopener" target="_blank">Inscribirme</a>`:has(r['Inscripción'])?`<p class="${/agotad/i.test(r['Inscripción'])?'sold':'insn'}">${esc(r['Inscripción'])}</p>`:`<small>La inscripción es directamente con el organizador${has(r['Contacto público'])?': '+contacto(r['Contacto público']):'.'}</small>`}
       <div class="facts"><span>Salida</span><b>${esc(has(r['Hora salida'])?r['Hora salida']+' h':'por confirmar')}</b><span>Números</span><b>${esc(kit.length?(kit[0][0]?kit[0][0]+': ':'')+kit[0][1]:'por confirmar')}</b><span>Lugar</span><b>${esc(has(r['Salida y meta'])?r['Salida y meta']:lugar)}</b></div>
       <button class="btn s" id="share" type="button">Copiar enlace para compartir</button>
       <small>¿Ves un dato mal? <a href="#organizadores">Avísanos</a>.</small>

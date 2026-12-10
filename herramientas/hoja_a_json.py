@@ -31,7 +31,8 @@ def main(src, dst):
     for k in keys[1:]:
         r = rows[k] + [None] * (len(head) - len(rows[k]))
         rec = {h: valor(x) for h, x in zip(head, r) if h not in INTERNAS}
-        if not rec.get("ID") or rec.get("Ficha") == "Cancelada":
+        nota = str(dict(zip(head, r)).get("Notas") or "")
+        if not rec.get("ID") or rec.get("Ficha") == "Cancelada" or "NO publicar" in nota:
             continue
         out.append(rec)
     out.sort(key=lambda r: (r.get("Fecha") or "9999", r.get("Carrera") or ""))

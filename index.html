@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rueda México</title>
+<meta name="claude:search" content="Sitio web de Rueda México: calendario de carreras de ciclismo en México con filtros por disciplina, estado y mes, y una ficha por carrera con horario, distancias, categorías, costo, premiación y contacto. Diseño en rosa mexicano, amarillo y asfalto con logo de perfil de ruta. Parecido a un calendario de eventos deportivos.">
+<meta name="description" content="Todas las carreras de ciclismo de México en un solo lugar: ruta, MTB, gravel y más. Fechas, sedes, costos, categorías y contacto del organizador.">
+<meta property="og:title" content="Rueda México: calendario de carreras de ciclismo">
+<meta property="og:description" content="Todas las carreras de ciclismo de México en un solo lugar.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2317171c'/%3E%3Cpolyline points='10,80 26,44 40,64 58,22 74,56 88,56' fill='none' stroke='%23e6007e' stroke-width='10' stroke-linejoin='round' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='80' r='6' fill='%23fff'/%3E%3Ccircle cx='88' cy='56' r='9' fill='%23ffc21a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday sport community: energetic but clear, like a good race-day app
+   IDEA the hand-made club calendar of the season, made orderly; each race a bib-like card
+   PICTURE layered sierra with a pink route line and race pins; elevation profile logo
+   COLOUR asphalt #17171c, rosa mexicano #e6007e, sol #ffc21a, white ground
+   TYPE Barlow Condensed 800 for display and dates + Barlow for text
+   LAYOUT nav, hero with scene, next races, full calendar with filters, ficha view; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121216);--ink:light-dark(#17171c,#f1f0f4);--mute:light-dark(#5d5b66,#a9a6b4);--line:light-dark(#e4e2ea,#2c2b33);--card:light-dark(#f6f5f9,#1b1a21);--rosa:#e6007e;--rosa-ink:light-dark(#c4006b,#ff5cae);--sun:#ffc21a;--asf:#17171c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,6vw,56px);font-weight:800}
+h2{font-size:clamp(28px,4vw,40px);font-weight:800}
+h3{font-size:22px;font-weight:700}
+p{margin:.4em 0}a{color:inherit}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav.top{position:sticky;top:0;z-index:20;background:var(--asf);color:#fff;padding:0 max(5vw,16px)}
+nav.top .wrap{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;min-height:60px}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none;font:800 26px/1 "Barlow Condensed",sans-serif;color:#fff}
+.logo b{color:var(--rosa)}.logo svg{width:34px;height:34px}
+.links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.links a{color:#d9d8de;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:600}
+.links a:hover,.links a[aria-current]{color:#fff;background:#ffffff1a}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:0;font-weight:700;text-decoration:none;cursor:pointer}
+.btn.p{background:var(--rosa);color:#fff}.btn.p:hover{background:#c4006b}
+.btn.s{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.hero{background:var(--asf);color:#fff;padding-bottom:0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:end}
+.hero .txt{padding-bottom:40px}
+.hero p.lead{font-size:18px;color:#d9d8de;max-width:34em}
+.acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.fig{position:relative;height:330px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:26px;color:#d9d8de}
+.stats b{display:block;font:800 34px/1 "Barlow Condensed";color:var(--sun)}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.races{display:grid;gap:12px}
+.race{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;text-decoration:none;background:var(--bg)}
+.race:hover{border-color:var(--rosa)}
+.date{text-align:center;border-right:1.5px dashed var(--line);padding-right:12px}
+.date b{display:block;font:800 40px/1 "Barlow Condensed"}
+.date span{display:block;font-size:13px;color:var(--mute);text-transform:capitalize;white-space:nowrap}
+.race h3{margin-bottom:4px}
+.meta{display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--mute);font-size:15px}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:13px;font-weight:700;background:var(--card);color:var(--ink)}
+.tag.MTB{background:#d8f3e3;color:#0b5a34}.tag.Ruta{background:#ffe3c2;color:#7a3a00}.tag.Gravel{background:#d3f1ef;color:#0a5550}.tag.Pista{background:#e8ddff;color:#4a2a99}.tag.BMX{background:#ffd6ec;color:#8a0049}
+.pc{font-size:13px;font-weight:600;color:var(--mute)}
+.price{text-align:right;white-space:nowrap}.price b{font:800 24px/1 "Barlow Condensed"}.price small{display:block;color:var(--mute);font-size:14px}
+.month{font:800 24px/1 "Barlow Condensed";margin:26px 0 10px;text-transform:capitalize}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.filters input,.filters select{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.count{color:var(--mute);margin:6px 0 0}
+.empty{padding:30px;border:1.5px dashed var(--line);border-radius:14px;text-align:center;color:var(--mute)}
+.org{background:var(--rosa);color:#fff}
+.org .wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:center}
+.org .btn.s{color:#fff}
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:baseline;background:#ffffff1f;padding:12px 14px;border-radius:12px}
+.steps li::before{content:counter(s);font:800 26px/1 "Barlow Condensed";color:var(--sun)}
+footer{background:var(--asf);color:#bdbbc6;font-size:15px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{color:#fff}
+.fhero{background:var(--asf);color:#fff}
+.fhero .back{color:#d9d8de;text-decoration:none;font-weight:600;display:inline-block;margin-bottom:14px}
+.fhero .meta{color:#d9d8de;margin-top:12px;font-size:17px}
+.bigdate{display:flex;gap:18px;align-items:center;margin-top:18px;flex-wrap:wrap}
+.bib{background:#fff;color:var(--asf);border-radius:12px;padding:10px 18px;text-align:center;border-top:8px solid var(--rosa)}
+.bib b{display:block;font:800 44px/1 "Barlow Condensed"}.bib span{font-size:14px;font-weight:600;text-transform:capitalize}
+.note{background:#fff6d6;color:#5a4300;border-radius:12px;padding:12px 16px;margin-top:16px;max-width:46em}
+.fgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;align-items:start}
+.sec{border-top:1.5px solid var(--line);padding:18px 0}
+.sec:first-child{border-top:0;padding-top:0}
+.sec h3{margin-bottom:8px}
+dl{display:grid;grid-template-columns:11em minmax(0,1fr);gap:8px 16px;margin:0}
+dt{color:var(--mute);font-weight:600}dd{margin:0;white-space:pre-line}
+.side{position:sticky;top:80px;background:var(--card);border-radius:16px;padding:20px;display:grid;gap:12px}
+.side .btn{width:100%}
+.side small{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--asf);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 2.4s ease-out .2s forwards}@keyframes draw{to{stroke-dashoffset:0}}}
+@media(max-width:900px){.hero .wrap,.org .wrap,.fgrid{grid-template-columns:minmax(0,1fr)}.fig{height:240px}.hero .txt{padding-bottom:0}.side{position:static}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters input{grid-column:1/-1}}
+@media(max-width:600px){.links{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.links a{flex:none}.race{grid-template-columns:56px minmax(0,1fr)}.price{grid-column:2;text-align:left}.date b{font-size:32px}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}.fig{height:200px}}
+</style>
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <a class="logo" href="#inicio" aria-label="Rueda México, inicio"><svg viewBox="0 0 100 100" aria-hidden="true"><polyline points="10,80 26,44 40,64 58,22 74,56 88,56" fill="none" stroke="#e6007e" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><circle cx="10" cy="80" r="6" fill="#fff"/><circle cx="88" cy="56" r="9" fill="#ffc21a"/></svg><span>RUEDA <b>MÉXICO</b></span></a>
+  <div class="links"><a href="#inicio" data-v="inicio">Inicio</a><a href="#calendario" data-v="calendario">Calendario</a><a href="#organizadores" data-v="organizadores">Organizadores</a></div>
+</div></nav>
+
+<main>
+<section id="v-inicio">
+  <div class="band hero"><div class="wrap">
+    <div class="txt">
+      <h1>Todas las carreras de ciclismo de México, en un solo lugar</h1>
+      <p class="lead">Ruta, MTB, gravel y más. Encuentra la fecha, la sede, el costo y el contacto del organizador sin buscar en veinte grupos.</p>
+      <div class="acts"><a class="btn p" href="#calendario">Buscar carreras</a><a class="btn s" href="#organizadores">Soy organizador</a></div>
+      <div class="stats"><div><b id="sN">–</b>carreras</div><div><b id="sE">–</b>estados</div><div><b>$0</b>para publicar</div></div>
+    </div>
+    <div class="fig"><svg viewBox="0 0 700 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2533"/><stop offset="1" stop-color="#17171c"/></linearGradient></defs>
+      <rect width="700" height="330" fill="url(#sk)"/>
+      <circle cx="560" cy="90" r="44" fill="#ffc21a"/><circle cx="560" cy="90" r="64" fill="#ffc21a" opacity=".12"/>
+      <path d="M0 210 L90 150 L170 190 L260 110 L350 170 L440 120 L540 180 L620 140 L700 170 V330 H0Z" fill="#3a3445"/>
+      <path d="M260 110 L300 135 L282 140Z M440 120 L470 140 L452 142Z" fill="#544b63"/>
+      <path d="M0 260 L110 215 L210 245 L320 200 L430 240 L520 210 L610 236 L700 220 V330 H0Z" fill="#28242f"/>
+      <path class="route" d="M30 290 C120 280 140 230 210 238 S300 200 360 214 S460 250 520 220 S620 200 680 214" fill="none" stroke="#e6007e" stroke-width="7" stroke-linecap="round"/>
+      <g fill="#fff"><circle cx="30" cy="290" r="8"/></g>
+      <g><path d="M210 238 v-34" stroke="#fff" stroke-width="3"/><circle cx="210" cy="198" r="10" fill="#e6007e" stroke="#fff" stroke-width="3"/>
+         <path d="M360 214 v-38" stroke="#fff" stroke-width="3"/><circle cx="360" cy="170" r="10" fill="#e6007e" stroke="#fff" stroke-width="3"/>
+         <path d="M520 220 v-34" stroke="#fff" stroke-width="3"/><circle cx="520" cy="180" r="10" fill="#e6007e" stroke="#fff" stroke-width="3"/></g>
+      <circle cx="680" cy="214" r="12" fill="#ffc21a" stroke="#17171c" stroke-width="3"/>
+      <path d="M0 330 L0 300 Q350 270 700 300 V330Z" fill="#121216" opacity=".7"/>
+    </svg></div>
+  </div></div>
+  <div class="band"><div class="wrap">
+    <div class="head"><h2>Próximas carreras</h2><a class="btn s" href="#calendario">Ver calendario completo</a></div>
+    <div class="races" id="next"><p class="empty">Cargando carreras…</p></div>
+  </div></div>
+</section>
+
+<section id="v-calendario" hidden>
+  <div class="band"><div class="wrap">
+    <div class="head"><div><h2>Calendario de carreras</h2><p class="count" id="cnt"></p></div></div>
+    <div class="filters" role="search">
+      <input id="fq" type="search" placeholder="Buscar carrera, ciudad u organizador" aria-label="Buscar">
+      <select id="fd" aria-label="Disciplina"><option value="">Disciplina: todas</option></select>
+      <select id="fe" aria-label="Estado"><option value="">Estado: todos</option></select>
+      <select id="fm" aria-label="Mes"><option value="">Mes: todos</option></select>
+    </div>
+    <div id="list"></div>
+  </div></div>
+</section>
+
+<section id="v-carrera" hidden></section>
+
+<section id="v-organizadores" hidden>
+  <div class="band hero"><div class="wrap" style="display:block;padding-bottom:40px">
+    <h1>¿Organizas una carrera? Publícala gratis</h1>
+    <p class="lead">Más ciclistas encuentran tu carrera cuando está en el calendario nacional. Publicar no cuesta nada.</p>
+  </div></div>
+  <div class="band"><div class="wrap fgrid">
+    <div>
+      <h2 style="margin-bottom:14px">Cómo funciona</h2>
+      <ol class="steps" style="color:var(--ink)">
+        <li style="background:var(--card)">Mándanos tu convocatoria o flyer por mensaje en Facebook o Instagram.</li>
+        <li style="background:var(--card)">Nosotros armamos la ficha con fecha, sede, distancias, categorías, costo y premiación.</li>
+        <li style="background:var(--card)">Te avisamos cuando esté publicada y la compartimos en nuestras redes.</li>
+      </ol>
+      <p style="margin-top:18px;color:var(--mute)">Pronto: inscripciones en línea, pagos y resultados desde tu propio panel de organizador.</p>
+    </div>
+    <aside class="side">
+      <h3>Escríbenos</h3>
+      <a class="btn p" href="https://www.facebook.com/ruedamexico" rel="noopener" target="_blank">Facebook: Rueda México</a>
+      <a class="btn s" href="https://www.instagram.com/ruedamexico.mx/" rel="noopener" target="_blank">Instagram: @ruedamexico.mx</a>
+      <small>¿Ya está tu carrera y ves un dato mal? Mándanos mensaje y la corregimos.</small>
+    </aside>
+  </div></div>
+</section>
+</main>
+
+<section class="band org" id="orgband"><div class="wrap">
+  <div><h2>¿Falta tu carrera?</h2><p>Publicar en Rueda México es gratis. Mándanos la convocatoria y nosotros armamos la ficha.</p></div>
+  <div class="acts" style="margin:0"><a class="btn s" href="#organizadores">Publicar mi carrera</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <div><b style="color:#fff">Rueda México</b> · Todo el ciclismo de México, en un solo lugar.</div>
+  <div><a href="https://www.facebook.com/ruedamexico" rel="noopener" target="_blank">Facebook</a> · <a href="https://www.instagram.com/ruedamexico.mx/" rel="noopener" target="_blank">Instagram</a></div>
+  <div style="width:100%;font-size:13px">La información de cada carrera la publica su organizador. Confirma siempre con él antes de viajar.</div>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIA=['dom','lun','mar','mié','jue','vie','sáb'];
+const DIAL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const money=n=>typeof n==='number'?'$'+n.toLocaleString('es-MX',{maximumFractionDigits:0}):String(n);
+const link=v=>{const m=/^\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)$/.exec(String(v||'').trim());if(m)return{t:m[1],u:m[2]};if(/^https?:\/\/\S+$/.test(String(v||'').trim()))return{t:'Abrir enlace',u:String(v).trim()};return null};
+const has=v=>v!==null&&v!==undefined&&String(v).trim()!=='';
+let R=[];
+
+const raceRow=r=>{const f=pd(r['Fecha']);const p=has(r['Costo'])?money(r['Costo']):'';
+  return `<a class="race" href="#carrera-${esc(r.ID)}"><div class="date"><b>${f.getDate()}</b><span>${MES[f.getMonth()].slice(0,3)}</span><span>${DIA[f.getDay()]}</span></div>
+  <div><h3>${esc(r['Carrera'])}</h3><div class="meta"><span class="tag ${esc(r['Disciplina'])}">${esc(r['Disciplina']||'Ciclismo')}</span><span>${esc(r['Ciudad'])}${has(r['Ciudad'])?', ':''}${esc(r['Estado'])}</span>${has(r['Distancias'])?`<span>${esc(r['Distancias'])}</span>`:''}${has(r['Organizador'])?`<span>${esc(r['Organizador'])}</span>`:''}</div></div>
+  <div class="price">${p?`<b>${esc(p)}</b>`:'<small>Costo por confirmar</small>'}</div></a>`};
+
+const upcoming=()=>R.filter(r=>pd(r['Fecha'])>=today());
+
+function renderNext(){const u=upcoming().slice(0,5);$('#next').innerHTML=u.length?u.map(raceRow).join(''):'<p class="empty">Pronto publicaremos las próximas carreras.</p>'}
+
+function fillFilters(){
+  const opts=(sel,vals)=>{sel.insertAdjacentHTML('beforeend',vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join(''))};
+  const u=upcoming();
+  opts($('#fd'),[...new Set(u.map(r=>r['Disciplina']).filter(has))].sort());
+  opts($('#fe'),[...new Set(u.map(r=>r['Estado']).filter(has))].sort((a,b)=>a.localeCompare(b,'es')));
+  const ms=[...new Set(u.map(r=>r['Fecha'].slice(0,7)))];
+  $('#fm').insertAdjacentHTML('beforeend',ms.map(m=>{const d=pd(m+'-01');return `<option value="${m}">${MES[d.getMonth()]} ${d.getFullYear()}</option>`}).join(''));
+  try{const s=JSON.parse(localStorage.getItem('rm-filtros')||'{}');for(const k of ['fq','fd','fe','fm'])if(s[k]&&[...($('#'+k).options||[{value:s[k]}])].some(o=>o.value===s[k]))$('#'+k).value=s[k]}catch(e){}
+}
+
+function renderList(){
+  const q=$('#fq').value.trim().toLowerCase(),d=$('#fd').value,e=$('#fe').value,m=$('#fm').value;
+  try{localStorage.setItem('rm-filtros',JSON.stringify({fq:$('#fq').value,fd:d,fe:e,fm:m}))}catch(x){}
+  const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const qq=norm(q);
+  const l=upcoming().filter(r=>(!d||r['Disciplina']===d)&&(!e||r['Estado']===e)&&(!m||r['Fecha'].startsWith(m))&&(!qq||norm([r['Carrera'],r['Ciudad'],r['Estado'],r['Organizador'],r['Serial']].join(' ')).includes(qq)));
+  $('#cnt').textContent=l.length===1?'1 carrera':l.length+' carreras';
+  if(!l.length){$('#list').innerHTML='<p class="empty">No hay carreras con esos filtros. Prueba con otro estado o mes.</p>';return}
+  let out='',cur='';
+  for(const r of l){const k=r['Fecha'].slice(0,7);if(k!==cur){if(cur)out+='</div>';const dd=pd(k+'-01');out+=`<h3 class="month">${MES[dd.getMonth()]} ${dd.getFullYear()}</h3><div class="races">`;cur=k}out+=raceRow(r)}
+  $('#list').innerHTML=out+'</div>';
+}
+
+function contacto(v){const s=String(v);const dig=s.replace(/\D/g,'');const num=dig.length===10?dig:null;
+  if(!num)return esc(s);
+  const wa=/whats/i.test(s)?`<a href="https://wa.me/52${num}" rel="noopener" target="_blank">${esc(s)}</a>`:`<a href="tel:+52${num}">${esc(s)}</a>`;return wa}
+
+function renderFicha(id){
+  const r=R.find(x=>x.ID===id);const v=$('#v-carrera');
+  if(!r){v.innerHTML='<div class="band"><div class="wrap"><h2>No encontramos esa carrera</h2><p><a href="#calendario">Volver al calendario</a></p></div></div>';return}
+  document.title=r['Carrera']+' · Rueda México';
+  const f=pd(r['Fecha']);const pasada=f<today();
+  const row=(k,lab,fmt)=>has(r[k])?`<dt>${esc(lab||k)}</dt><dd>${fmt?fmt(r[k]):esc(r[k])}</dd>`:'';
+  const sec=(t,body)=>body.trim()?`<div class="sec"><h3>${t}</h3><dl>${body}</dl></div>`:'';
+  const ins=link(r['Inscripción']),conv=link(r['Convocatoria / flyer']),src=link(r['Fuente']);
+  const body=
+    sec('Resumen',row('Hora salida','Hora de salida')+row('Salida y meta')+row('Distancias')+row('Categorías')+row('Serial')+row('Costo','Costo',money)+row('Costo día de carrera','Costo el día de la carrera',money))+
+    sec('Horarios del día',row('Horarios del día','Horarios'))+
+    sec('Entrega de números y kit',row('Entrega de kit','Entrega')+row('Kit incluye'))+
+    sec('Ruta',row('Ruta y abastecimientos','Ruta y abastecimientos'))+
+    sec('Premiación',row('Premiación'))+
+    sec('Organizador',row('Organizador')+row('Contacto público','Contacto',contacto));
+  v.innerHTML=`<div class="band fhero"><div class="wrap">
+    <a class="back" href="#calendario">← Calendario</a>
+    <div class="meta" style="margin:0 0 10px"><span class="tag ${esc(r['Disciplina'])}">${esc(r['Disciplina']||'Ciclismo')}</span></div>
+    <h1>${esc(r['Carrera'])}</h1>
+    <div class="bigdate"><div class="bib"><b>${f.getDate()}</b><span>${MES[f.getMonth()]} ${f.getFullYear()}</span></div>
+      <div class="meta" style="margin:0"><div><span style="text-transform:capitalize">${DIAL[f.getDay()]}</span>${has(r['Hora salida'])?' · '+esc(r['Hora salida'])+' h':''}</div><div>${esc(r['Ciudad'])}${has(r['Ciudad'])?', ':''}${esc(r['Estado'])}</div></div></div>
+    ${pasada?'<p class="note">Esta carrera ya pasó.</p>':r['Ficha']==='Por confirmar'?'<p class="note">Algunos datos de esta carrera están por confirmar con el organizador. Confírmalos antes de viajar.</p>':''}
+  </div></div>
+  <div class="band"><div class="wrap fgrid">
+    <div>${body||'<p class="empty">Pronto agregaremos más detalles de esta carrera.</p>'}</div>
+    <aside class="side">
+      <div class="price" style="text-align:left"><b>${esc(has(r['Costo'])?money(r['Costo']):'Costo por confirmar')}</b><small>Inscripción</small></div>
+      ${ins?`<a class="btn p" href="${esc(ins.u)}" rel="noopener" target="_blank">Inscribirme</a>`:'<small>La inscripción es directamente con el organizador.</small>'}
+      ${conv?`<a class="btn s" href="${esc(conv.u)}" rel="noopener" target="_blank">Ver convocatoria</a>`:''}
+      <button class="btn s" id="share" type="button">Copiar enlace para compartir</button>
+      ${src?`<small>Fuente: <a href="${esc(src.u)}" rel="noopener" target="_blank">${esc(src.t)}</a></small>`:''}
+      <small>¿Ves un dato mal? <a href="#organizadores">Avísanos</a>.</small>
+    </aside>
+  </div></div>`;
+  $('#share').addEventListener('click',async()=>{const url=location.href;try{await navigator.clipboard.writeText(url);toast('Enlace copiado')}catch(e){toast(url)}});
+}
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+
+function route(){
+  const h=location.hash.slice(1)||'inicio';
+  const view=h.startsWith('carrera-')?'carrera':(['inicio','calendario','organizadores'].includes(h)?h:'inicio');
+  for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+view;
+  for(const a of document.querySelectorAll('.links a'))a.toggleAttribute('aria-current',a.dataset.v===view||(view==='carrera'&&a.dataset.v==='calendario'));
+  $('#orgband').hidden=view==='organizadores';
+  if(view!=='carrera')document.title='Rueda México';
+  if(view==='carrera')renderFicha(h.slice(8));
+  if(view==='calendario')renderList();
+  window.scrollTo(0,0);
+}
+
+for(const id of ['fq','fd','fe','fm'])$('#'+id).addEventListener(id==='fq'?'input':'change',renderList);
+window.addEventListener('hashchange',route);
+
+fetch('datos/carreras.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  R=(Array.isArray(d)?d:[]).filter(r=>r&&r.ID&&/^\d{4}-\d{2}-\d{2}$/.test(r['Fecha']||'')&&r['Ficha']!=='Cancelada').sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));
+  const u=upcoming();$('#sN').textContent=u.length;$('#sE').textContent=new Set(u.map(r=>r['Estado']).filter(has)).size;
+  fillFilters();renderNext();route();
+}).catch(()=>{$('#next').innerHTML='<p class="empty">No pudimos cargar las carreras. Intenta de nuevo en un momento.</p>';route()});
+route();
+}
+</script>
+</body>
+</html>

@@ -12,6 +12,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2317171c'/%3E%3Cpolyline points='10,80 26,44 40,64 58,22 74,56 88,56' fill='none' stroke='%23e6007e' stroke-width='10' stroke-linejoin='round' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='80' r='6' fill='%23fff'/%3E%3Ccircle cx='88' cy='56' r='9' fill='%23ffc21a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>window.RM_CFG={url:"https://ovmavebfqhexxwonemqv.supabase.co",key:"sb_publishable_uMk0mCVDVG1RrOu3D0ci4Q_TfwT9EMS"};</script>
+<script src="js/supabase-2.119.2.js"></script>
 <style>
 /* VOICE everyday sport community: energetic but clear, like a good race-day app
    IDEA the hand-made club calendar of the season, made orderly; each race a bib-like card
@@ -131,6 +133,31 @@ td.n{text-align:right;white-space:nowrap}
 @media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--asf);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+.auth{max-width:460px;margin:0 auto}
+.tabs{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;margin:16px 0}
+.tab{flex:1;min-height:40px;border:0;border-radius:999px;background:transparent;font-weight:700;cursor:pointer}
+.tab.on{background:var(--rosa);color:#fff}
+.form1{display:grid;gap:14px}
+.field{display:grid;gap:4px;font-weight:600;font-size:15px}
+.field input,.field select,.field textarea{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-weight:400;color:inherit}
+.field textarea{resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.full{grid-column:1/-1}
+fieldset{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px 18px;margin:0}
+legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
+.meter2{display:flex;align-items:center;gap:12px;margin:12px 0 18px;flex-wrap:wrap}.meter2 .bar{width:200px;height:8px;border-radius:9px;background:var(--card);overflow:hidden}.meter2 i{display:block;height:100%;background:var(--rosa);width:0}
+.sticky-acts{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line)}
+.rev{display:inline-block;padding:1px 9px;border-radius:999px;font-size:13px;font-weight:700}
+.rev.gris{background:var(--card)}.rev.amarillo{background:#fff1bf;color:#6a4b00}.rev.verde{background:#d8f3e3;color:#0b5a34}.rev.rojo{background:#ffe0e0;color:#8a0000}
+.verif{background:#fff6d6;color:#5a4300;border-radius:12px;padding:12px 16px}.verif.si{background:#d8f3e3;color:#0b5a34}.verif a{color:inherit}
+.vbadge{display:inline-block;background:#d8f3e3;color:#0b5a34;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700}
+.err{color:#b00020;font-size:14px;font-weight:600}.mute{color:var(--mute)}.small{font-size:14px}
+.linkb{background:none;border:0;color:var(--rosa-ink);text-decoration:underline;cursor:pointer;justify-self:start;padding:0}
+.back2{display:inline-block;margin-bottom:12px;font-weight:600;text-decoration:none;color:var(--mute)}
+.h3s{margin:28px 0 10px}
+.scroll{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl th,.tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:50}
+.race.mine{cursor:default}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}.race.mine .acts{grid-column:1/-1}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 2.4s ease-out .2s forwards}@keyframes draw{to{stroke-dashoffset:0}}}
 @media(max-width:900px){.hero .wrap,.org .wrap,.fgrid{grid-template-columns:minmax(0,1fr)}.fig{height:240px}.hero .txt{padding-bottom:0}.side{position:static}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters input{grid-column:1/-1}}
@@ -140,7 +167,7 @@ td.n{text-align:right;white-space:nowrap}
 <body>
 <nav class="top"><div class="wrap">
   <a class="logo" href="#inicio" aria-label="Rueda México, inicio"><svg viewBox="0 0 100 100" aria-hidden="true"><polyline points="10,80 26,44 40,64 58,22 74,56 88,56" fill="none" stroke="#e6007e" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><circle cx="10" cy="80" r="6" fill="#fff"/><circle cx="88" cy="56" r="9" fill="#ffc21a"/></svg><span>RUEDA <b>MÉXICO</b></span></a>
-  <div class="links"><a href="#inicio" data-v="inicio">Inicio</a><a href="#calendario" data-v="calendario">Calendario</a><a href="#organizadores" data-v="organizadores">Organizadores</a></div>
+  <div class="links"><a href="#inicio" data-v="inicio">Inicio</a><a href="#calendario" data-v="calendario">Calendario</a><a href="#organizadores" data-v="organizadores">Organizadores</a><a href="#entrar" data-v="entrar" id="nav-org">Entrar</a><a href="#admin" data-v="admin" id="nav-admin" hidden>Admin</a></div>
 </div></nav>
 
 <main>
@@ -198,25 +225,32 @@ td.n{text-align:right;white-space:nowrap}
     <div>
       <h2 style="margin-bottom:14px">Cómo funciona</h2>
       <ol class="steps" style="color:var(--ink)">
-        <li style="background:var(--card)">Mándanos tu convocatoria o flyer por mensaje en Facebook o Instagram.</li>
-        <li style="background:var(--card)">Nosotros armamos la ficha con fecha, sede, distancias, categorías, costo y premiación.</li>
-        <li style="background:var(--card)">Te avisamos cuando esté publicada y la compartimos en nuestras redes.</li>
+        <li style="background:var(--card)">Crea tu cuenta de organizador gratis, con tu correo.</li>
+        <li style="background:var(--card)">Llena la ficha de tu carrera: fecha, salida, horarios, entrega de números, ruta, categorías, premiación y costo.</li>
+        <li style="background:var(--card)">La revisamos y te verificamos por Facebook o WhatsApp para confirmar que el evento es real. Después la publicamos y la compartimos en nuestras redes.</li>
       </ol>
-      <p style="margin-top:18px;color:var(--mute)">Pronto: inscripciones en línea, pagos y resultados desde tu propio panel de organizador.</p>
+      <p style="margin-top:18px;color:var(--mute)">Ya verificado, los cambios que hagas a tu carrera se publican al momento. Pronto: inscripciones en línea, pagos y resultados desde tu panel.</p>
     </div>
     <aside class="side">
-      <h3>Escríbenos</h3>
-      <a class="btn p" href="https://www.facebook.com/ruedamexico" rel="noopener" target="_blank">Facebook: Rueda México</a>
+      <h3>Publica tu carrera</h3>
+      <a class="btn p" href="#entrar">Crear cuenta de organizador</a>
+      <small>¿Prefieres que lo hagamos nosotros? Mándanos tu convocatoria:</small>
+      <a class="btn s" href="https://www.facebook.com/ruedamexico" rel="noopener" target="_blank">Facebook: Rueda México</a>
       <a class="btn s" href="https://www.instagram.com/ruedamexico.mx/" rel="noopener" target="_blank">Instagram: @ruedamexico.mx</a>
       <small>¿Ya está tu carrera y ves un dato mal? Mándanos mensaje y la corregimos.</small>
     </aside>
   </div></div>
 </section>
+<section id="v-entrar" hidden></section>
+<section id="v-nueva-clave" hidden></section>
+<section id="v-panel" hidden></section>
+<section id="v-publicar" hidden></section>
+<section id="v-admin" hidden></section>
 </main>
 
 <section class="band org" id="orgband"><div class="wrap">
-  <div><h2>¿Falta tu carrera?</h2><p>Publicar en Rueda México es gratis. Mándanos la convocatoria y nosotros armamos la ficha.</p></div>
-  <div class="acts" style="margin:0"><a class="btn s" href="#organizadores">Publicar mi carrera</a></div>
+  <div><h2>¿Falta tu carrera?</h2><p>Publicar en Rueda México es gratis. Crea tu cuenta de organizador y llena la ficha, o mándanos la convocatoria.</p></div>
+  <div class="acts" style="margin:0"><a class="btn s" href="#entrar">Publicar mi carrera</a></div>
 </div></section>
 
 <footer class="band"><div class="wrap">
@@ -288,8 +322,10 @@ function premHTML(v){
     if(m&&nums.length>=2)rows.push([m[1],nums]);else txt.push(l)}
   return (txt.length?`<p>${txt.map(esc).join('<br>')}</p>`:'')+(rows.length?`<div class="premt">${rows.map(([c,n])=>`<div class="card"><b>${esc(c)}</b><table>${n.map((p,i)=>`<tr><td>${i+1}º</td><td class="n">${esc(/^\d+$/.test(p)?'$'+Number(p).toLocaleString('es-MX'):p)}</td></tr>`).join('')}</table></div>`).join('')}</div>`:'');
 }
+const extra={};
 function renderFicha(id){
-  const r=R.find(x=>x.ID===id);const v=$('#v-carrera');
+  const v=$('#v-carrera');const r=R.find(x=>x.ID===id)||extra[id];
+  if(!r&&/^O\d+$/.test(id)&&window.RM_ORG){v.innerHTML='<div class="band"><div class="wrap"><p>Cargando…</p></div></div>';RM_ORG.una(id.slice(1)).then(x=>{if(x)extra[id]=x;else extra[id]=null;if(location.hash==='#carrera-'+id&&x)renderFicha(id);else if(location.hash==='#carrera-'+id)v.innerHTML='<div class="band"><div class="wrap"><h2>No encontramos esa carrera</h2><p><a href="#calendario">Volver al calendario</a></p></div></div>'});return}
   if(!r){v.innerHTML='<div class="band"><div class="wrap"><h2>No encontramos esa carrera</h2><p><a href="#calendario">Volver al calendario</a></p></div></div>';return}
   document.title=r['Carrera']+' · Rueda México';
   const f=pd(r['Fecha']);const pasada=f<today();const sc=score(r);
@@ -317,10 +353,11 @@ function renderFicha(id){
     <a class="back" href="#calendario">← Calendario</a>
     <div class="meta" style="margin:0 0 10px"><span class="tag ${esc(r['Disciplina'])}">${esc(r['Disciplina']||'Ciclismo')}</span></div>
     <h1>${esc(r['Carrera'])}</h1>
+    ${r.Verificado?'<p style="margin:10px 0 0"><span class="vbadge">✓ Organizador verificado</span></p>':''}
     <div class="bigdate"><div class="bib"><b>${f.getDate()}</b><span>${MES[f.getMonth()]} ${f.getFullYear()}</span></div>
       <div class="meta" style="margin:0"><div><span style="text-transform:capitalize">${DIAL[f.getDay()]}</span>${has(r['Hora salida'])?' · salida '+esc(r['Hora salida'])+' h':''}</div><div>${esc(lugar)}</div>${has(r['Organizador'])?`<div>Organiza ${esc(r['Organizador'])}</div>`:''}</div></div>
     <div class="meter"><div class="bar"><i style="width:${Math.round(sc/8*100)}%"></i></div><span>${sc===8?'Ficha completa':`Ficha con ${sc} de 8 secciones`}</span></div>
-    ${pasada?'<p class="note">Esta carrera ya pasó.</p>':r['Ficha']==='Por confirmar'?`<p class="note">Algunos datos están por confirmar con el organizador. Confírmalos antes de viajar${src?`: <a href="${esc(src.u)}" target="_blank" rel="noopener">ver la publicación original</a>`:''}.</p>`:''}
+    ${r._rev&&r._rev!=='publicada'?'<p class="note">Vista previa: esta carrera todavía no está publicada. Solo tú y Rueda México la ven.</p>':''}${pasada?'<p class="note">Esta carrera ya pasó.</p>':r['Ficha']==='Por confirmar'?`<p class="note">Algunos datos están por confirmar con el organizador. Confírmalos antes de viajar${src?`: <a href="${esc(src.u)}" target="_blank" rel="noopener">ver la publicación original</a>`:''}.</p>`:''}
   </div></div>
   <div class="band"><div class="wrap fgrid">
     <div><div class="fnav">${PARTS.slice(0,7).map(([i,l,ok])=>`<a class="chip${ok(r)?'':' off'}" href="#carrera-${esc(r.ID)}" data-go="f-${i}">${l}</a>`).join('')}</div>${body}</div>
@@ -340,12 +377,15 @@ function renderFicha(id){
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 
+const ORGV=['entrar','nueva-clave','panel','publicar','admin'];
 function route(){
-  const h=location.hash.slice(1)||'inicio';
-  const view=h.startsWith('carrera-')?'carrera':(['inicio','calendario','organizadores'].includes(h)?h:'inicio');
+  const h=location.hash.slice(1)||'inicio';let arg;
+  let view=h.startsWith('carrera-')?'carrera':(['inicio','calendario','organizadores',...ORGV].includes(h)?h:'inicio');
+  if(/^publicar-\d+$/.test(h)){view='publicar';arg=h.slice(9)}
   for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+view;
-  for(const a of document.querySelectorAll('.links a'))a.toggleAttribute('aria-current',a.dataset.v===view||(view==='carrera'&&a.dataset.v==='calendario'));
-  $('#orgband').hidden=view==='organizadores';
+  for(const a of document.querySelectorAll('.links a'))a.toggleAttribute('aria-current',a.dataset.v===view||(view==='carrera'&&a.dataset.v==='calendario')||(view==='publicar'&&a.dataset.v==='panel'));
+  $('#orgband').hidden=view==='organizadores'||ORGV.includes(view);
+  if(ORGV.includes(view)){if(window.RM_ORG)RM_ORG.VIEWS[view](arg);else $('#v-'+view).innerHTML='<div class="band"><div class="wrap"><p>Cargando…</p></div></div>'}
   if(view!=='carrera')document.title='Rueda México';
   if(view==='carrera')renderFicha(h.slice(8));
   if(view==='calendario')renderList();
@@ -355,13 +395,20 @@ function route(){
 for(const id of ['fq','fd','fe','fm'])$('#'+id).addEventListener(id==='fq'?'input':'change',renderList);
 window.addEventListener('hashchange',route);
 
-fetch('datos/carreras.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
-  R=(Array.isArray(d)?d:[]).filter(r=>r&&r.ID&&/^\d{4}-\d{2}-\d{2}$/.test(r['Fecha']||'')&&r['Ficha']!=='Cancelada').sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));
+const valid=r=>r&&r.ID&&/^\d{4}-\d{2}-\d{2}$/.test(r['Fecha']||'')&&r['Ficha']!=='Cancelada';
+const orgRaces=()=>window.RM_ORG?RM_ORG.publicadas().catch(()=>[]):Promise.resolve([]);
+async function reload(){const o=await orgRaces();R=R.filter(r=>!/^O/.test(r.ID)).concat(o.filter(valid)).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));for(const k in extra)delete extra[k];renderNext()}
+window.RM={esc,has,score,toast,pd,MES,reload,route};
+document.addEventListener('DOMContentLoaded',()=>{
+Promise.all([fetch('datos/carreras.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),orgRaces()]).then(([d,o])=>{
+  R=(Array.isArray(d)?d:[]).concat(o).filter(r=>r&&r.ID&&/^\d{4}-\d{2}-\d{2}$/.test(r['Fecha']||'')&&r['Ficha']!=='Cancelada').sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));
   const u=upcoming();$('#sN').textContent=u.length;$('#sE').textContent=new Set(u.map(r=>r['Estado']).filter(has)).size;
   fillFilters();renderNext();route();
 }).catch(()=>{$('#next').innerHTML='<p class="empty">No pudimos cargar las carreras. Intenta de nuevo en un momento.</p>';route()});
 route();
+});
 }
 </script>
+<script src="js/org.js"></script>
 </body>
 </html>

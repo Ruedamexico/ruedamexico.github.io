@@ -160,6 +160,9 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
 .scroll{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl th,.tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:50}
 .race.mine{cursor:default}
+.serial{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px}.serh h3{margin:6px 0 4px}.serh .meta a{color:var(--rosa-ink)}
+.serf{display:grid;gap:0}.serr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.serd{display:grid;grid-template-columns:5em minmax(0,1fr) auto;gap:10px;align-items:baseline;text-decoration:none;flex:1}.serd b{font:800 20px/1 "Barlow Condensed"}.serd small{color:var(--mute)}
+@media(max-width:600px){.serd{grid-template-columns:4em minmax(0,1fr)}.serd small{grid-column:2}}
 .upl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.upb{cursor:pointer;justify-self:start}
 .atajo{background:var(--card);border-radius:16px;padding:18px;margin-bottom:20px;display:grid;gap:12px;border:2px dashed var(--rosa)}
 .field input.auto,.field textarea.auto,.field select.auto{background:#fff6d6;color:#17171c;border-color:var(--sun)}
@@ -304,6 +307,10 @@ const raceRow=r=>{const f=pd(r['Fecha']);const im=imgOf(r);const p=has(r['Costo'
   <div><h3>${esc(r['Carrera'])}</h3><div class="meta"><span class="tag ${esc(r['Disciplina'])}">${esc(r['Disciplina']||'Ciclismo')}</span><span>${esc(r['Ciudad'])}${has(r['Ciudad'])?', ':''}${esc(r['Estado'])}</span>${has(r['Distancias'])?`<span>${esc(r['Distancias'])}</span>`:''}${has(r['Organizador'])?`<span>${esc(r['Organizador'])}</span>`:''}</div></div>
   <div class="price">${isPast(r)?(link(r['Resultados'])?'<span class="ok">Ver resultados</span>':'<small>Resultados pendientes</small>'):`${p?`<b>${esc(p)}</b>`:'<small>Costo por confirmar</small>'}${/agotad/i.test(r['Inscripción']||'')?'<span class="soldt">Cupo lleno</span>':''}${completa(r)?'<span class="ok">Ficha completa</span>':`<small>Ficha ${score(r)} de 8</small>`}`}</div></a>`};
 
+let SER={};
+const serId=r=>{const m=/^(S\d{3})\b/.exec(String(r['Serial']||''));return m?m[1]:null};
+const serName=r=>{const id=serId(r);const s=id&&SER[id];return s?String(s['Serial']).replace(/\s*\(.*\)\s*$/,''):String(r['Serial']||'').replace(/^S\d{3}\s*/,'')};
+const fechaName=r=>{const n=String(r['Carrera']);const sn=serName(r);return sn&&n.startsWith(sn)?n.slice(sn.length).replace(/^\s*[·:-]\s*/,''):n};
 const isPast=r=>r['Ficha']==='Realizada'||pd(r['Fecha'])<today();
 const upcoming=()=>R.filter(r=>!isPast(r));
 const past=()=>R.filter(isPast).sort((a,b)=>b['Fecha'].localeCompare(a['Fecha']));
@@ -318,7 +325,13 @@ function renderResultados(){
   const l=past().filter(r=>(!d||r['Disciplina']===d)&&(!e||r['Estado']===e)&&(!q||norm([r['Carrera'],r['Ciudad'],r['Estado'],r['Organizador'],r['Serial']].join(' ')).includes(q)));
   $('#rcnt').textContent=(l.length===1?'1 carrera':l.length+' carreras')+(l.length?' · '+l.filter(r=>link(r['Resultados'])).length+' con resultados':'');
   if(!l.length){$('#rlist').innerHTML='<p class="empty">Pronto subiremos las carreras que ya se corrieron, con sus resultados.</p>';return}
-  let out='',cur='';for(const r of l){const k=r['Fecha'].slice(0,7);if(k!==cur){if(cur)out+='</div>';const dd=pd(k+'-01');out+=`<h3 class="month">${MES[dd.getMonth()]} ${dd.getFullYear()}</h3><div class="races">`;cur=k}out+=raceRow(r)}
+  const items=[],seen={};
+  for(const r of l){const id=serId(r);if(!id){items.push({f:r['Fecha'],h:raceRow(r)});continue}if(seen[id])continue;seen[id]=1;
+    const fs=l.filter(x=>serId(x)===id).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));const S=SER[id]||{};const nr=fs.filter(x=>link(x['Resultados'])).length;
+    items.push({f:fs[fs.length-1]['Fecha'],h:`<div class="serial"><div class="serh"><span class="vbadge" style="background:#e8ddff;color:#4a2a99">Serial</span><h3>${esc(serName(fs[0]))}</h3><div class="meta"><span class="tag ${esc(fs[0]['Disciplina'])}">${esc(fs[0]['Disciplina']||'')}</span><span>${esc(fs[0]['Estado']||'')}</span><span>${fs.length} fechas${nr?` · ${nr} con resultados`:''}</span>${(()=>{const L=link(S['Fuente']);return L?`<a href="${esc(L.u)}" target="_blank" rel="noopener">${esc(L.t)}</a>`:''})()}</div></div>
+      <div class="serf">${fs.map(x=>{const d=pd(x['Fecha']);const rl=link(x['Resultados']);return `<div class="serr"><a href="#carrera-${esc(x.ID)}" class="serd"><b>${d.getDate()} ${MES[d.getMonth()].slice(0,3)}</b><span>${esc(fechaName(x))}</span><small>${esc(x['Ciudad']||'')}</small></a>${rl?`<a class="btn s sm" href="${esc(rl.u)}" target="_blank" rel="noopener">Resultados</a>`:'<small class="mute">Sin resultados</small>'}</div>`}).join('')}</div></div>`})}
+  items.sort((a,b)=>b.f.localeCompare(a.f));
+  let out='',cur='';for(const it of items){const k=it.f.slice(0,7);if(k!==cur){if(cur)out+='</div>';const dd=pd(k+'-01');out+=`<h3 class="month">${MES[dd.getMonth()]} ${dd.getFullYear()}</h3><div class="races">`;cur=k}out+=it.h}
   $('#rlist').innerHTML=out+'</div>';
 }
 function renderNext(){const u=upcoming().slice(0,5);$('#next').innerHTML=u.length?u.map(raceRow).join(''):'<p class="empty">Pronto publicaremos las próximas carreras.</p>'}
@@ -381,7 +394,7 @@ function renderFicha(id){
   const redes=links(r['Redes del organizador']);
   const gan=lines(has(r['Ganadores'])?String(r['Ganadores']).replace(/\.\s+(?=[A-ZÁÉÍÓÚÑ][^:.\n]{1,40}:)/g,'\n'):'').filter(l=>!/\bsin ganadores\b/i.test(l)).map(l=>{const m=/^([^:]{2,50}):\s*(.+)$/.exec(l);return m?[m[1],m[2].split(/,\s*/).map(x=>x.replace(/^\d+\s*[°º]\s*/,'').trim())]:['',[l]]});
   const body=(pasada?sec('resu','Resultados',(gan.length?`<div class="premt gan">${gan.map(([c,n])=>`<div class="card">${c?`<b>${esc(c)}</b>`:''}<table>${n.map((p,i)=>`<tr><td>${n.length>1?(i+1)+'º':''}</td><td class="n">${esc(p)}</td></tr>`).join('')}</table></div>`).join('')}</div>`:'')+(resl?`<div class="card row"><b>Resultados completos</b><a class="btn p sm" href="${esc(resl.u)}" target="_blank" rel="noopener">Ver resultados</a></div>`:(gan.length?'':'<p class="miss">Aún no tenemos los resultados de esta carrera. <a href="#organizadores">¿Eres el organizador? Mándanoslos.</a></p>'))):'')+
-   sec('res','Resumen',`<div class="kv">${kv.map(([b,s])=>`<div><b>${esc(b)}</b><span>${s}</span></div>`).join('')}</div>${cats.length?`<div class="chips">${cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:falta('las categorías')}${has(r['Serial'])?`<p>Fecha del serial <b>${esc(r['Serial'])}</b>.</p>`:''}`)+
+   sec('res','Resumen',`<div class="kv">${kv.map(([b,s])=>`<div><b>${esc(b)}</b><span>${s}</span></div>`).join('')}</div>${cats.length?`<div class="chips">${cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:falta('las categorías')}${has(r['Serial'])?`<p>Fecha del serial <b>${esc(serName(r))}</b>.${serId(r)?` <a href="#resultados">Ver todas sus fechas</a>`:''}</p>`:''}`)+
    sec('hor','Horarios del día',hor.length?`<div class="sched">${hor.map(([h,t])=>`<div><b>${esc(h)}</b><span>${esc(t)}</span></div>`).join('')}</div>`:falta('los horarios del día'))+
    sec('kit','Entrega de números y kit',(kit.length?`<div class="two">${kit.map(([l,t])=>`<div class="card">${l?`<span class="lbl">${esc(l)}</span>`:''}<p>${esc(t)}</p></div>`).join('')}</div>`:falta('dónde y cuándo se entregan los números'))+(has(r['Kit incluye'])?`<p><b>El kit incluye:</b> ${esc(r['Kit incluye'])}</p>`:''))+
    sec('sal','Salida y meta',has(r['Salida y meta'])?`<div class="card"><b class="big">${esc(r['Salida y meta'])}</b><p>${esc(lugar)}</p><a class="btn s sm" href="${esc(ubi?ubi.u:mapUrl(r['Salida y meta']+', '+lugar))}" target="_blank" rel="noopener">Cómo llegar</a></div>`:falta('el punto exacto de salida y meta'))+
@@ -443,7 +456,7 @@ const orgRaces=()=>window.RM_ORG?RM_ORG.publicadas().catch(()=>[]):Promise.resol
 async function reload(){const o=await orgRaces();R=R.filter(r=>!/^O/.test(r.ID)).concat(o.filter(valid)).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));for(const k in extra)delete extra[k];renderNext()}
 window.RM={esc,has,score,toast,pd,MES,reload,route};
 document.addEventListener('DOMContentLoaded',()=>{
-fetch('datos/carreras.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+Promise.all([fetch('datos/carreras.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),fetch('datos/seriales.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])]).then(([d,ss])=>{for(const x of (Array.isArray(ss)?ss:[]))if(x&&x.ID)SER[x.ID]=x;
   R=(Array.isArray(d)?d:[]).filter(r=>r&&r.ID&&/^\d{4}-\d{2}-\d{2}$/.test(r['Fecha']||'')&&r['Ficha']!=='Cancelada').sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));
   const u=upcoming();$('#sN').textContent=u.length;$('#sE').textContent=new Set(u.map(r=>r['Estado']).filter(has)).size;
   fillFilters();renderNext();renderRecent();route();

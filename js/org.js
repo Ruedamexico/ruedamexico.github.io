@@ -64,7 +64,18 @@ function vNuevaClave(){
 const PF=[['nombre','Tu nombre','text',1],['organizacion','Club, comité o empresa que organiza','text',1],['tipo','Tipo de organizador','sel:Club,Comité organizador,Tienda de bicis,Promotor,Asociación o liga,Federación,Ayuntamiento,Otro',1],['whatsapp','WhatsApp (10 dígitos)','tel',1],['facebook','Página de Facebook del club o evento (enlace)','url',1],['instagram','Instagram (opcional)','text',0],['ciudad','Ciudad','text',1],['estado','Estado','sel:'+ESTADOS.join(','),1]];
 const inp=(id,lab,type,req,val)=>{val=val??'';if(type.startsWith('sel:'))return `<label class="field">${lab}<select id="${id}" ${req?'required':''}><option value="">Elige…</option>${type.slice(4).split(',').map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
   if(type==='area')return `<label class="field">${lab}<textarea id="${id}" rows="4" ${req?'required':''}>${esc(val)}</textarea></label>`;
+  if(type.startsWith('file:'))return `<div class="field"><label for="${id}">${lab}</label><div class="upl"><label class="btn s sm upb">Subir archivo<input type="file" accept="${type.slice(5)}" data-for="${id}" hidden></label><span class="mute small">o pega un enlace:</span></div><input id="${id}" type="url" value="${esc(val)}" placeholder="https://"><span class="mute small" data-st="${id}"></span></div>`;
   return `<label class="field">${lab}<input id="${id}" type="${type}" value="${esc(val)}" ${req?'required':''} ${type==='url'?'placeholder="https://"':''}></label>`};
+async function subir(file){
+  if(file.size>15*1024*1024)throw new Error('El archivo pesa más de 15 MB.');
+  const nom=file.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.\-]+/g,'_').slice(-60);
+  const path=`${user.id}/${Date.now()}-${nom}`;
+  const r=await sb.storage.from('archivos').upload(path,file,{contentType:file.type||(/\.gpx$/i.test(file.name)?'application/gpx+xml':/\.kml$/i.test(file.name)?'application/vnd.google-earth.kml+xml':'application/octet-stream'),upsert:false});
+  if(r.error)throw r.error;
+  return sb.storage.from('archivos').getPublicUrl(path).data.publicUrl;
+}
+function enlazarSubidas(root){root.querySelectorAll('input[type=file][data-for]').forEach(f=>f.onchange=async()=>{const file=f.files[0];if(!file)return;const st=root.querySelector(`[data-st="${f.dataset.for}"]`);st.textContent='Subiendo '+file.name+'…';
+  try{const u=await subir(file);const t=root.querySelector('#'+f.dataset.for);t.value=u;t.dispatchEvent(new Event('input',{bubbles:true}));st.textContent='✓ Subido: '+file.name}catch(e){st.textContent='No se pudo subir: '+(e.message||e)}})}
 
 function perfilForm(cont,after){
   const p=perfil||{};
@@ -95,11 +106,35 @@ const SECS=[
  ['1. Lo básico',[['Carrera','Nombre de la carrera','text',1],['Fecha','Fecha','date',1],['Disciplina','Disciplina','sel:'+DISC.join(','),1],['Estado','Estado','sel:'+ESTADOS.join(','),1],['Ciudad','Ciudad o municipio','text',1],['Serial','¿Es fecha de un serial? Nombre del serial (opcional)','text',0]]],
  ['2. Salida y horarios',[['Hora salida','Hora de salida','time',0],['Salida y meta','Lugar de salida y meta','text',0],['Ubicación salida','Enlace de Google Maps de la salida (opcional)','url',0],['Horarios del día','Horarios del día, uno por línea ("07:00 Entrega de números")','area',0]]],
  ['3. Números y kit',[['Entrega de kit','Dónde y cuándo se entregan los números, uno por línea ("Sábado 12 dic: 12:00 a 17:00 en …")','area',0],['Kit incluye','¿Qué incluye el kit?','text',0]]],
- ['4. Ruta',[['Distancias','Distancias ("32 y 57 km")','text',0],['Desnivel','Desnivel positivo ("1,200 m")','text',0],['Ruta y abastecimientos','Descripción de la ruta y abastecimientos','area',0],['Ruta GPX','Enlace a la ruta (Strava, RideWithGPS, Wikiloc)','url',0]]],
+ ['4. Ruta',[['Distancias','Distancias ("32 y 57 km")','text',0],['Desnivel','Desnivel positivo ("1,200 m")','text',0],['Ruta y abastecimientos','Descripción de la ruta y abastecimientos','area',0],['Ruta GPX','Ruta: archivo GPX o mapa, o enlace de Strava, RideWithGPS o Wikiloc','file:.gpx,.kml,.kmz,.pdf,image/*',0]]],
  ['5. Categorías y premiación',[['Categorías','Categorías, separadas por coma','area',0],['Premiación','Premiación. Para tabla por lugar, una línea por categoría: "Élite: 5000, 3000, 2000"','area',0]]],
  ['6. Costo e inscripción',[['Costo','Costo de inscripción (número)','number',0],['Precios','Precios por fase o kit, uno por línea ("Preventa: $400")','area',0],['Costo día de carrera','Costo el día de la carrera (número)','number',0],['Inscripción','Enlace para inscribirse o cómo inscribirse','text',0]]],
- ['7. Convocatoria y contacto',[['Convocatoria / flyer','Enlace a la convocatoria (PDF o publicación)','url',0],['Flyer','Enlace a la imagen del flyer','url',0],['Reglas','Reglas importantes, una por línea','area',0],['Contacto público','Contacto para dudas (WhatsApp o teléfono)','text',0],['Redes del organizador','Facebook o Instagram del evento (enlace)','url',0]]]];
+ ['7. Convocatoria y contacto',[['Convocatoria / flyer','Convocatoria completa (PDF o imagen)','file:application/pdf,image/*',0],['Flyer','Imagen del flyer (sale en tu ficha)','file:image/*',0],['Reglas','Reglas importantes, una por línea','area',0],['Contacto público','Contacto para dudas (WhatsApp o teléfono)','text',0],['Redes del organizador','Facebook o Instagram del evento (enlace)','url',0]]]];
 
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function leerTexto(t){
+  const o={};if(!t||!t.trim())return o;
+  const n=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const l1=t.split('\n').map(x=>x.replace(/[*_~]/g,'').trim()).find(x=>x.length>3&&x.length<90&&!/^\W+$/.test(x));
+  if(l1)o.Carrera=l1.replace(/^[^\wÁÉÍÓÚÑáéíóúñ¡¿]+/,'').replace(/[^\wÁÉÍÓÚÑáéíóúñ!?)]+$/,'').trim();
+  let m=new RegExp('(\\d{1,2})\\s*(?:de\\s*)?('+MESES.join('|')+')(?:\\s*(?:de|del)?\\s*(20\\d\\d))?','i').exec(n);
+  if(m){const mi=MESES.indexOf(m[2].toLowerCase());const hoy=new Date();let y=m[3]?+m[3]:hoy.getFullYear();if(!m[3]&&new Date(y,mi,+m[1])<new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()))y++;o.Fecha=`${y}-${String(mi+1).padStart(2,'0')}-${String(+m[1]).padStart(2,'0')}`}
+  m=/(?:salida|arranque|banderazo|disparo|inicio)[^\d\n]{0,25}(\d{1,2})[:.](\d{2})/i.exec(n)||/\b(\d{1,2})[:.](\d{2})\s*(?:hrs?|h\b|am)/i.exec(n);
+  if(m)o['Hora salida']=String(+m[1]).padStart(2,'0')+':'+m[2];
+  m=/(?:inscripcion|costo|cuota|precio|preventa)[^$\d\n]{0,30}\$\s?(\d{2,4}(?:,\d{3})?)/i.exec(n)||/\$\s?(\d{2,4})(?![\d,])/.exec(n);
+  if(m)o.Costo=m[1].replace(/,/g,'');
+  const kms=[...new Set([...n.matchAll(/(\d{1,3}(?:[.,]\d)?)\s?(?:km|kms|kilometros)\b/gi)].map(x=>x[1].replace(',','.')))];
+  if(kms.length)o.Distancias=(kms.length>1?kms.slice(0,-1).join(', ')+' y '+kms.at(-1):kms[0])+' km';
+  m=/desnivel[^\d\n]{0,20}([\d.,]{3,6})\s?m/i.exec(n)||/([\d.,]{3,6})\s?m(?:ts|etros)?\s*(?:de\s*)?(?:desnivel|d\+|\+)/i.exec(n);
+  if(m)o.Desnivel=m[1]+' m';
+  if(/\bgravel\b/i.test(n))o.Disciplina='Gravel';else if(/\b(mtb|montana|xc[om]?|enduro|downhill|maraton mtb)\b/i.test(n))o.Disciplina='MTB';else if(/\bpista\b|velodromo/i.test(n))o.Disciplina='Pista';else if(/\bbmx\b/i.test(n))o.Disciplina='BMX';else if(/\bruta\b|criterium|contrarreloj/i.test(n))o.Disciplina='Ruta';
+  m=/categor[ií]as?\s*:?\s*([^\n]{4,200})/i.exec(t);if(m)o['Categorías']=m[1].replace(/[*_]/g,'').trim();
+  m=/cupo[^\d\n]{0,20}(\d{2,4})/i.exec(n);if(m)o.Reglas='Cupo limitado a '+m[1]+' participantes';
+  m=/(?:kit|incluye)\s*:?\s*([^\n]{4,160})/i.exec(t);if(m)o['Kit incluye']=m[1].replace(/[*_]/g,'').trim();
+  m=/(?:premiaci[oó]n|premios|bolsa)[^:\n]{0,15}:\s*([^\n]{4,200})/i.exec(t);if(m)o['Premiación']=m[1].replace(/[*_]/g,'').trim();
+  m=/(?:salida y meta|salida|sede|lugar)\s*(?:en|:)\s*([^\n,]{4,90})/i.exec(t)||/(?:salida|sede)[^\n]*?\ben\s+((?:la|el|los|las|explanada|plaza|parque|unidad)\s[^\n,.]{3,80})/i.exec(t);if(m&&!/^\d/.test(m[1]))o['Salida y meta']=m[1].replace(/[*_]/g,'').trim();
+  return o;
+}
 async function vPublicar(id){
   if(!ok)return pronto('publicar');
   if(!user){location.hash='entrar';return}
@@ -111,13 +146,37 @@ async function vPublicar(id){
   const v=box('publicar',`<a class="back2" href="#panel">← Mi panel</a><h2>${row?'Editar carrera':'Publicar una carrera'}</h2>
     <p class="mute">Entre más secciones llenes, mejor se ve tu ficha. Solo lo marcado con * es obligatorio. ${row?revTag(row.revision):''}</p>
     <div class="meter2"><div class="bar"><i id="mbar"></i></div><span id="mtxt"></span></div>
+    <div class="atajo"><h3>Atajo: sube tu convocatoria y llenamos lo que se pueda</h3>
+      <p class="mute small">Sube el flyer o la convocatoria y pega el mensaje con el que la anuncias en WhatsApp o Facebook. Después revisa y completa lo que falte.</p>
+      <div class="grid2"><div class="field"><span>Flyer o convocatoria (imagen o PDF)</span><label class="btn s sm upb">Elegir archivo<input type="file" id="at-file" accept="image/*,application/pdf" hidden></label><span class="mute small" id="at-st"></span></div>
+      <label class="field">Mensaje de WhatsApp o Facebook (opcional)<textarea id="at-txt" rows="4" placeholder="Pega aquí el texto de tu publicación"></textarea></label></div>
+      <button type="button" class="btn p sm" id="at-go">Llenar con estos datos</button>
+      <div id="at-res"></div></div>
     <form id="fcar" class="form1">${SECS.map(([t,fs])=>`<fieldset><legend>${t}</legend><div class="grid2">${fs.map(([k,l,ty,rq])=>`<div class="${ty==='area'?'full':''}">${inp('c-'+k.replace(/\W/g,'_'),l+(rq?' *':''),ty,rq,d[k])}</div>`).join('')}</div></fieldset>`).join('')}
       <div class="sticky-acts"><button class="btn s" type="button" id="c-borr">Guardar borrador</button><button class="btn p" id="c-env">${row&&row.revision==='publicada'?'Guardar cambios':'Enviar a revisión'}</button><span class="err" id="c-err" role="alert"></span></div>
     </form>`);
   const all=SECS.flatMap(s=>s[1]);
   const read=()=>{const o={};for(const [k,,ty] of all){let x=$('#c-'+k.replace(/\W/g,'_')).value.trim();if(ty==='number')x=x===''?null:Number(x);o[k]=x===''?null:x}return o};
   const meter=()=>{const s=score(read());$('#mbar').style.width=Math.round(s/8*100)+'%';$('#mtxt').textContent=`Tu ficha tiene ${s} de 8 secciones`};
-  $('#fcar').addEventListener('input',meter);meter();
+  $('#fcar').addEventListener('input',e=>{e.target.classList&&e.target.classList.remove('auto');meter()});meter();
+  enlazarSubidas(v);
+  let atFile=null;
+  $('#at-file').onchange=async()=>{const f=$('#at-file').files[0];if(!f)return;$('#at-st').textContent='Subiendo '+f.name+'…';
+    try{const u=await subir(f);atFile={u,type:f.type,file:f};$('#at-st').textContent='✓ '+f.name;
+      const set=(k,val)=>{const el=$('#c-'+k.replace(/\W/g,'_'));if(el&&!el.value){el.value=val;el.classList.add('auto')}};
+      if(/^image\//.test(f.type))set('Flyer',u);set('Convocatoria / flyer',u);meter()}catch(e){$('#at-st').textContent='No se pudo subir: '+(e.message||e)}};
+  $('#at-go').onclick=async()=>{
+    const res=$('#at-res');const txt=$('#at-txt').value;
+    if(!txt.trim()&&!atFile){res.innerHTML='<p class="err">Sube un archivo o pega el texto de tu publicación.</p>';return}
+    let datos={};
+    if(atFile&&window.RM_LEER){res.innerHTML='<p class="mute">Leyendo tu convocatoria… puede tardar unos segundos.</p>';try{datos=await window.RM_LEER(atFile.file,txt)||{}}catch(e){datos={}}}
+    const t=leerTexto(txt);for(const k in t)if(!datos[k])datos[k]=t[k];
+    const puestos=[];
+    for(const [k,val] of Object.entries(datos)){const el=$('#c-'+k.replace(/\W/g,'_'));if(!el||val==null||val==='')continue;if(el.value)continue;
+      if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===val))continue;el.value=val;el.classList.add('auto');puestos.push(k)}
+    meter();
+    res.innerHTML=puestos.length?`<p class="okbox"><b>Esto leímos y ya lo pusimos</b> (en amarillo): ${puestos.map(esc).join(', ')}. Revísalo y llena lo demás.</p>`:(atFile&&!txt.trim()?'<p class="mute">Ya guardamos tu archivo en la ficha. Para que se llene solo, pega también el texto de tu publicación.</p>':'<p class="mute">No encontramos datos que llenar en ese texto. Llénalos abajo.</p>');
+    const prim=v.querySelector('.auto');prim&&prim.scrollIntoView({behavior:'smooth',block:'center'})};
   const save=async rev=>{const o=read();$('#c-err').textContent='';
     if(!o.Carrera||!o.Fecha){$('#c-err').textContent='Pon al menos el nombre y la fecha.';return}
     const {Carrera,Fecha,...rest}=o;rest.Organizador=perfil.organizacion||null;

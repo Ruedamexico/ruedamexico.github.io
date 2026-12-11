@@ -117,3 +117,15 @@ grant select on public.carreras to anon;
 grant select, insert, update, delete on public.carreras to authenticated;
 grant select, insert, update on public.perfiles to authenticated;
 grant execute on function public.es_admin() to anon, authenticated;
+
+-- Archivos de organizadores (flyer, convocatoria, GPX): bucket público, cada quien sube a su carpeta <uid>/
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('archivos','archivos', true, 15728640,
+ array['image/jpeg','image/png','image/webp','image/heic','application/pdf','application/gpx+xml','application/xml','text/xml','application/vnd.google-earth.kml+xml','application/vnd.google-earth.kmz','application/octet-stream'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "archivos_subir_propios" on storage.objects;
+create policy "archivos_subir_propios" on storage.objects for insert to authenticated
+with check (bucket_id = 'archivos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "archivos_borrar_propios" on storage.objects;
+create policy "archivos_borrar_propios" on storage.objects for delete to authenticated
+using (bucket_id = 'archivos' and ((storage.foldername(name))[1] = auth.uid()::text or public.es_admin()));

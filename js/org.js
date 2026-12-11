@@ -75,7 +75,7 @@ async function subir(file){
   return sb.storage.from('archivos').getPublicUrl(path).data.publicUrl;
 }
 function enlazarSubidas(root){root.querySelectorAll('input[type=file][data-for]').forEach(f=>f.onchange=async()=>{const file=f.files[0];if(!file)return;const st=root.querySelector(`[data-st="${f.dataset.for}"]`);st.textContent='Subiendo '+file.name+'…';
-  try{const u=await subir(file);const t=root.querySelector('#'+f.dataset.for);t.value=u;t.dispatchEvent(new Event('input',{bubbles:true}));st.textContent='✓ Subido: '+file.name}catch(e){st.textContent='No se pudo subir: '+(e.message||e)}})}
+  try{const u=await subir(file);const t=root.querySelector('#'+f.dataset.for);t.value=u;t.dispatchEvent(new Event('input',{bubbles:true}));st.innerHTML=(/^image\//.test(file.type)?`<img src="${esc(u)}" alt="" style="display:block;max-width:160px;max-height:160px;border-radius:8px;margin:6px 0">`:'')+'✓ Subido: '+esc(file.name)}catch(e){st.textContent='No se pudo subir: '+(e.message||e)}})}
 
 function perfilForm(cont,after){
   const p=perfil||{};
@@ -109,7 +109,7 @@ const SECS=[
  ['4. Ruta',[['Distancias','Distancias ("32 y 57 km")','text',0],['Desnivel','Desnivel positivo ("1,200 m")','text',0],['Ruta y abastecimientos','Descripción de la ruta y abastecimientos','area',0],['Ruta GPX','Ruta: archivo GPX o mapa, o enlace de Strava, RideWithGPS o Wikiloc','file:.gpx,.kml,.kmz,.pdf,image/*',0]]],
  ['5. Categorías y premiación',[['Categorías','Categorías, separadas por coma','area',0],['Premiación','Premiación. Para tabla por lugar, una línea por categoría: "Élite: 5000, 3000, 2000"','area',0]]],
  ['6. Costo e inscripción',[['Costo','Costo de inscripción (número)','number',0],['Precios','Precios por fase o kit, uno por línea ("Preventa: $400")','area',0],['Costo día de carrera','Costo el día de la carrera (número)','number',0],['Inscripción','Enlace para inscribirse o cómo inscribirse','text',0]]],
- ['7. Convocatoria y contacto',[['Convocatoria / flyer','Convocatoria completa (PDF o imagen)','file:application/pdf,image/*',0],['Flyer','Imagen del flyer (sale en tu ficha)','file:image/*',0],['Reglas','Reglas importantes, una por línea','area',0],['Contacto público','Contacto para dudas (WhatsApp o teléfono)','text',0],['Redes del organizador','Facebook o Instagram del evento (enlace)','url',0]]]];
+ ['7. Convocatoria y contacto',[['Convocatoria / flyer','Convocatoria completa (PDF o imagen)','file:application/pdf,image/*',0],['Flyer','Imagen de tu carrera o flyer (sale en el calendario y en tu ficha)','file:image/*',0],['Reglas','Reglas importantes, una por línea','area',0],['Contacto público','Contacto para dudas (WhatsApp o teléfono)','text',0],['Redes del organizador','Facebook o Instagram del evento (enlace)','url',0]]]];
 
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function leerTexto(t){
@@ -146,7 +146,7 @@ async function vPublicar(id){
   const v=box('publicar',`<a class="back2" href="#panel">← Mi panel</a><h2>${row?'Editar carrera':'Publicar una carrera'}</h2>
     <p class="mute">Entre más secciones llenes, mejor se ve tu ficha. Solo lo marcado con * es obligatorio. ${row?revTag(row.revision):''}</p>
     <div class="meter2"><div class="bar"><i id="mbar"></i></div><span id="mtxt"></span></div>
-    <div class="atajo"><h3>Atajo: sube tu convocatoria y llenamos lo que se pueda</h3>
+    <div class="atajo" ${window.RM_CFG&&RM_CFG.autollenado?"":"hidden"}><h3>Atajo: sube tu convocatoria y llenamos lo que se pueda</h3>
       <p class="mute small">Sube el flyer o la convocatoria y pega el mensaje con el que la anuncias en WhatsApp o Facebook. Después revisa y completa lo que falte.</p>
       <div class="grid2"><div class="field"><span>Flyer o convocatoria (imagen o PDF)</span><label class="btn s sm upb">Elegir archivo<input type="file" id="at-file" accept="image/*,application/pdf" hidden></label><span class="mute small" id="at-st"></span></div>
       <label class="field">Mensaje de WhatsApp o Facebook (opcional)<textarea id="at-txt" rows="4" placeholder="Pega aquí el texto de tu publicación"></textarea></label></div>
@@ -162,7 +162,7 @@ async function vPublicar(id){
   enlazarSubidas(v);
   let atFile=null;
   $('#at-file').onchange=async()=>{const f=$('#at-file').files[0];if(!f)return;$('#at-st').textContent='Subiendo '+f.name+'…';
-    try{const u=await subir(f);atFile={u,type:f.type,file:f};$('#at-st').textContent='✓ '+f.name;
+    try{const u=await subir(f);atFile={u,type:f.type,file:f};$('#at-st').innerHTML=(/^image\//.test(f.type)?`<img src="${esc(u)}" alt="" style="display:block;max-width:160px;max-height:160px;border-radius:8px;margin:6px 0">`:'')+'✓ '+esc(f.name);
       const set=(k,val)=>{const el=$('#c-'+k.replace(/\W/g,'_'));if(el&&!el.value){el.value=val;el.classList.add('auto')}};
       if(/^image\//.test(f.type))set('Flyer',u);set('Convocatoria / flyer',u);meter()}catch(e){$('#at-st').textContent='No se pudo subir: '+(e.message||e)}};
   $('#at-go').onclick=async()=>{

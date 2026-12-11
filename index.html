@@ -57,6 +57,8 @@ nav.top .wrap{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;min-he
 .races{display:grid;gap:12px}
 .race{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;text-decoration:none;background:var(--bg)}
 .race:hover{border-color:var(--rosa)}
+.race.wi{grid-template-columns:76px 72px minmax(0,1fr) auto}.thumb{width:72px;height:72px;object-fit:cover;border-radius:10px;background:var(--card)}
+.fh2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start}.hflyer{display:block;width:240px;max-height:320px;object-fit:cover;border-radius:12px;border:3px solid #ffffff22}
 .date{text-align:center;border-right:1.5px dashed var(--line);padding-right:12px}
 .date b{display:block;font:800 40px/1 "Barlow Condensed"}
 .date span{display:block;font-size:13px;color:var(--mute);text-transform:capitalize;white-space:nowrap}
@@ -128,7 +130,7 @@ td.n{text-align:right;white-space:nowrap}
 .sold{background:#ffe0e0;color:#8a0000;font-weight:700;border-radius:10px;padding:10px 12px;margin:0}.insn{font-size:15px;margin:0}
 .soldt{display:block;font-size:13px;font-weight:700;color:#b00020}
 .follow{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}.follow small{margin-top:-6px}
-.ok{font-size:13px;font-weight:700;color:#0f7a4a}
+.ok{font-size:13px;font-weight:700;color:#0f7a4a}.price .ok{display:block}
 @media(min-width:901px){.fnav{position:sticky;top:60px;background:var(--bg);z-index:5}}
 @media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--asf);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -165,7 +167,7 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 2.4s ease-out .2s forwards}@keyframes draw{to{stroke-dashoffset:0}}}
 @media(max-width:900px){.hero .wrap,.org .wrap,.fgrid{grid-template-columns:minmax(0,1fr)}.fig{height:240px}.hero .txt{padding-bottom:0}.side{position:static}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters input{grid-column:1/-1}}
-@media(max-width:600px){.links{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.links a{flex:none}.race{grid-template-columns:56px minmax(0,1fr)}.price{grid-column:2;text-align:left}.date b{font-size:32px}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}.fig{height:200px}}
+@media(max-width:600px){.race.wi{grid-template-columns:56px 56px minmax(0,1fr)}.thumb{width:56px;height:56px}.race.wi .price{grid-column:3}.fh2{grid-template-columns:minmax(0,1fr)}.hflyer{width:100%;max-height:360px}.links{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.links a{flex:none}.race{grid-template-columns:56px minmax(0,1fr)}.price{grid-column:2;text-align:left}.date b{font-size:32px}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}.fig{height:200px}}
 </style>
 </head>
 <body>
@@ -279,8 +281,9 @@ const has=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&!/^por (confirmar|a
 const links=v=>[...String(v||'').matchAll(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g)].map(m=>({t:m[1],u:m[2]}));
 let R=[];
 
-const raceRow=r=>{const f=pd(r['Fecha']);const p=has(r['Costo'])?money(r['Costo']):'';
-  return `<a class="race" href="#carrera-${esc(r.ID)}"><div class="date"><b>${f.getDate()}</b><span>${MES[f.getMonth()].slice(0,3)}</span><span>${DIA[f.getDay()]}</span></div>
+const imgOf=r=>{if(!has(r['Flyer']))return null;const fl=link(r['Flyer']);const u=fl?fl.u:String(r['Flyer']).trim();return /\.(jpe?g|png|webp|gif)(\?.*)?$/i.test(u)?u:null};
+const raceRow=r=>{const f=pd(r['Fecha']);const im=imgOf(r);const p=has(r['Costo'])?money(r['Costo']):'';
+  return `<a class="race${im?' wi':''}" href="#carrera-${esc(r.ID)}"><div class="date"><b>${f.getDate()}</b><span>${MES[f.getMonth()].slice(0,3)}</span><span>${DIA[f.getDay()]}</span></div>${im?`<img class="thumb" src="${esc(im)}" alt="" loading="lazy">`:''}
   <div><h3>${esc(r['Carrera'])}</h3><div class="meta"><span class="tag ${esc(r['Disciplina'])}">${esc(r['Disciplina']||'Ciclismo')}</span><span>${esc(r['Ciudad'])}${has(r['Ciudad'])?', ':''}${esc(r['Estado'])}</span>${has(r['Distancias'])?`<span>${esc(r['Distancias'])}</span>`:''}${has(r['Organizador'])?`<span>${esc(r['Organizador'])}</span>`:''}</div></div>
   <div class="price">${p?`<b>${esc(p)}</b>`:'<small>Costo por confirmar</small>'}${/agotad/i.test(r['Inscripción']||'')?'<span class="soldt">Cupo lleno</span>':''}${completa(r)?'<span class="ok">Ficha completa</span>':`<small>Ficha ${score(r)} de 8</small>`}</div></a>`};
 
@@ -353,7 +356,8 @@ function renderFicha(id){
    sec('prem','Premiación',has(r['Premiación'])?premHTML(r['Premiación']):falta('la premiación'))+
    sec('conv','Convocatoria y reglas',(()=>{if(!has(r['Flyer']))return'';const fl=link(r['Flyer']);const u=fl?fl.u:String(r['Flyer']).trim();return /\.(jpe?g|png|webp)$/i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener"><img class="flyer" src="${esc(u)}" alt="Flyer de ${esc(r['Carrera'])}" loading="lazy"></a>`:`<div class="card row"><b>Flyer de la carrera</b><a class="btn s sm" href="${esc(u)}" target="_blank" rel="noopener">Ver flyer</a></div>`})()+(conv?`<div class="card row"><b>Convocatoria oficial</b><a class="btn p sm" href="${esc(conv.u)}" target="_blank" rel="noopener">Ver convocatoria</a></div>`:'')+(has(r['Reglas'])?`<ul class="rules">${lines(r['Reglas']).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:(!conv&&!has(r['Flyer'])?falta('la convocatoria oficial'):''))+
      `<p>${has(r['Organizador'])?`Organiza <b>${esc(r['Organizador'])}</b>. `:''}${has(r['Contacto público'])?`Dudas: ${contacto(r['Contacto público'])}`:''}</p>${redes.length?`<div class="chips">${redes.map(x=>`<a class="chip" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join('')}</div>`:''}${src?`<p class="srcl">Fuente: <a href="${esc(src.u)}" rel="noopener" target="_blank">${esc(src.t)}</a></p>`:''}`);
-  v.innerHTML=`<div class="band fhero"><div class="wrap">
+  const im=imgOf(r);
+  v.innerHTML=`<div class="band fhero"><div class="wrap${im?' fh2':''}"><div>
     <a class="back" href="#calendario">← Calendario</a>
     <div class="meta" style="margin:0 0 10px"><span class="tag ${esc(r['Disciplina'])}">${esc(r['Disciplina']||'Ciclismo')}</span></div>
     <h1>${esc(r['Carrera'])}</h1>
@@ -362,7 +366,7 @@ function renderFicha(id){
       <div class="meta" style="margin:0"><div><span style="text-transform:capitalize">${DIAL[f.getDay()]}</span>${has(r['Hora salida'])?' · salida '+esc(r['Hora salida'])+' h':''}</div><div>${esc(lugar)}</div>${has(r['Organizador'])?`<div>Organiza ${esc(r['Organizador'])}</div>`:''}</div></div>
     <div class="meter"><div class="bar"><i style="width:${Math.round(sc/8*100)}%"></i></div><span>${sc===8?'Ficha completa':`Ficha con ${sc} de 8 secciones`}</span></div>
     ${r._rev&&r._rev!=='publicada'?'<p class="note">Vista previa: esta carrera todavía no está publicada. Solo tú y Rueda México la ven.</p>':''}${pasada?'<p class="note">Esta carrera ya pasó.</p>':r['Ficha']==='Por confirmar'?`<p class="note">Algunos datos están por confirmar con el organizador. Confírmalos antes de viajar${src?`: <a href="${esc(src.u)}" target="_blank" rel="noopener">ver la publicación original</a>`:''}.</p>`:''}
-  </div></div>
+  </div>${im?`<a href="${esc(im)}" target="_blank" rel="noopener"><img class="hflyer" src="${esc(im)}" alt="Flyer de ${esc(r['Carrera'])}"></a>`:''}</div></div>
   <div class="band"><div class="wrap fgrid">
     <div><div class="fnav">${PARTS.slice(0,7).map(([i,l,ok])=>`<a class="chip${ok(r)?'':' off'}" href="#carrera-${esc(r.ID)}" data-go="f-${i}">${l}</a>`).join('')}</div>${body}</div>
     <aside class="side">
@@ -404,15 +408,16 @@ const orgRaces=()=>window.RM_ORG?RM_ORG.publicadas().catch(()=>[]):Promise.resol
 async function reload(){const o=await orgRaces();R=R.filter(r=>!/^O/.test(r.ID)).concat(o.filter(valid)).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));for(const k in extra)delete extra[k];renderNext()}
 window.RM={esc,has,score,toast,pd,MES,reload,route};
 document.addEventListener('DOMContentLoaded',()=>{
-Promise.all([fetch('datos/carreras.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),orgRaces()]).then(([d,o])=>{
-  R=(Array.isArray(d)?d:[]).concat(o).filter(r=>r&&r.ID&&/^\d{4}-\d{2}-\d{2}$/.test(r['Fecha']||'')&&r['Ficha']!=='Cancelada').sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));
+fetch('datos/carreras.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  R=(Array.isArray(d)?d:[]).filter(r=>r&&r.ID&&/^\d{4}-\d{2}-\d{2}$/.test(r['Fecha']||'')&&r['Ficha']!=='Cancelada').sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));
   const u=upcoming();$('#sN').textContent=u.length;$('#sE').textContent=new Set(u.map(r=>r['Estado']).filter(has)).size;
   fillFilters();renderNext();route();
+  orgRaces().then(o=>{if(!o.length)return;R=R.concat(o.filter(valid)).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));const u=upcoming();$('#sN').textContent=u.length;$('#sE').textContent=new Set(u.map(r=>r['Estado']).filter(has)).size;renderNext();if(!$('#v-calendario').hidden)renderList()});
 }).catch(()=>{$('#next').innerHTML='<p class="empty">No pudimos cargar las carreras. Intenta de nuevo en un momento.</p>';route()});
 route();
 });
 }
 </script>
-<script src="js/org.js?v=3"></script>
+<script src="js/org.js?v=4"></script>
 </body>
 </html>

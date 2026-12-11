@@ -121,6 +121,7 @@ dt{color:var(--mute);font-weight:600}dd{margin:0;white-space:pre-line}
 .premt{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:10px}
 .premt table,.pt{width:100%;border-collapse:collapse;font-size:15px}.premt td,.pt td{padding:3px 0;border-bottom:1px solid var(--line)}
 td.n{text-align:right;white-space:nowrap}
+.gan{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.gan td.n{white-space:normal;text-align:left;padding-left:8px}.gan td:first-child{width:2.2em;white-space:nowrap}
 .rules{padding-left:20px;margin:10px 0}.rules li{margin:4px 0}
 .flyer{display:block;max-width:100%;max-height:560px;border-radius:12px;border:1px solid var(--line)}
 .srcl{font-size:14px;color:var(--mute)}
@@ -378,8 +379,8 @@ function renderFicha(id){
   const kv=[[has(r['Hora salida'])?r['Hora salida']:'—','salida'],[has(r['Distancias'])?r['Distancias']:'—','distancia'],[has(r['Desnivel'])?r['Desnivel']:'—','desnivel positivo'],[cats.length||'—','categorías']];
   const precios=lines(r['Precios']).map(l=>{const m=/^(.+?):\s*(.+)$/.exec(l);return m?[m[1],m[2]]:[l,'']});
   const redes=links(r['Redes del organizador']);
-  const gan=lines(r['Ganadores']).map(l=>{const m=/^([^:]{2,50}):\s*(.+)$/.exec(l);return m?[m[1],m[2].split(/,\s*/)]:['',[l]]});
-  const body=(pasada?sec('resu','Resultados',(gan.length?`<div class="premt">${gan.map(([c,n])=>`<div class="card">${c?`<b>${esc(c)}</b>`:''}<table>${n.map((p,i)=>`<tr><td>${n.length>1?(i+1)+'º':''}</td><td class="n">${esc(p)}</td></tr>`).join('')}</table></div>`).join('')}</div>`:'')+(resl?`<div class="card row"><b>Resultados completos</b><a class="btn p sm" href="${esc(resl.u)}" target="_blank" rel="noopener">Ver resultados</a></div>`:(gan.length?'':'<p class="miss">Aún no tenemos los resultados de esta carrera. <a href="#organizadores">¿Eres el organizador? Mándanoslos.</a></p>'))):'')+
+  const gan=lines(has(r['Ganadores'])?String(r['Ganadores']).replace(/\.\s+(?=[A-ZÁÉÍÓÚÑ][^:.\n]{1,40}:)/g,'\n'):'').filter(l=>!/\bsin ganadores\b/i.test(l)).map(l=>{const m=/^([^:]{2,50}):\s*(.+)$/.exec(l);return m?[m[1],m[2].split(/,\s*/).map(x=>x.replace(/^\d+\s*[°º]\s*/,'').trim())]:['',[l]]});
+  const body=(pasada?sec('resu','Resultados',(gan.length?`<div class="premt gan">${gan.map(([c,n])=>`<div class="card">${c?`<b>${esc(c)}</b>`:''}<table>${n.map((p,i)=>`<tr><td>${n.length>1?(i+1)+'º':''}</td><td class="n">${esc(p)}</td></tr>`).join('')}</table></div>`).join('')}</div>`:'')+(resl?`<div class="card row"><b>Resultados completos</b><a class="btn p sm" href="${esc(resl.u)}" target="_blank" rel="noopener">Ver resultados</a></div>`:(gan.length?'':'<p class="miss">Aún no tenemos los resultados de esta carrera. <a href="#organizadores">¿Eres el organizador? Mándanoslos.</a></p>'))):'')+
    sec('res','Resumen',`<div class="kv">${kv.map(([b,s])=>`<div><b>${esc(b)}</b><span>${s}</span></div>`).join('')}</div>${cats.length?`<div class="chips">${cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:falta('las categorías')}${has(r['Serial'])?`<p>Fecha del serial <b>${esc(r['Serial'])}</b>.</p>`:''}`)+
    sec('hor','Horarios del día',hor.length?`<div class="sched">${hor.map(([h,t])=>`<div><b>${esc(h)}</b><span>${esc(t)}</span></div>`).join('')}</div>`:falta('los horarios del día'))+
    sec('kit','Entrega de números y kit',(kit.length?`<div class="two">${kit.map(([l,t])=>`<div class="card">${l?`<span class="lbl">${esc(l)}</span>`:''}<p>${esc(t)}</p></div>`).join('')}</div>`:falta('dónde y cuándo se entregan los números'))+(has(r['Kit incluye'])?`<p><b>El kit incluye:</b> ${esc(r['Kit incluye'])}</p>`:''))+

@@ -3,7 +3,7 @@
 Uso: python3 -I hoja_a_json.py entrada.json salida.json
 Las llaves del JSON son los mismos encabezados de la hoja, así la página
 lee la base tal cual. Las columnas internas (Notas, Encontrada el) se omiten."""
-import json, sys
+import json, re, sys
 
 INTERNAS = {"Notas", "Encontrada el", "Tipo de organizador"}
 
@@ -34,6 +34,8 @@ def main(src, dst):
         nota = str(dict(zip(head, r)).get("Notas") or "")
         if not rec.get("ID") or rec.get("Ficha") == "Cancelada" or "NO publicar" in nota:
             continue
+        if re.search(r"sin resultados p|resultados[^.;]*no publicad", nota, re.I) and not rec.get("Resultados"):
+            rec["SinResultados"] = True
         out.append(rec)
     out.sort(key=lambda r: (r.get("Fecha") or "9999", r.get("Carrera") or ""))
     with open(dst, "w", encoding="utf-8") as f:

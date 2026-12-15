@@ -70,32 +70,11 @@ async function vInscribir(id){
   const head=`<a class="back2" href="#carrera-O${cid}">← ${esc(car.carrera)}</a><h2>Inscripción: ${esc(car.carrera)}</h2><p class="mute">${fecha(car.fecha)}${d.Ciudad?' · '+esc(d.Ciudad):''}${d.Estado?', '+esc(d.Estado):''}</p>`;
   if(!abierta){box('inscribir',head+`<p class="note">La inscripción en línea de esta carrera no está abierta. ${d['Inscripción']?'Cómo inscribirte: '+esc(d['Inscripción']):'Consulta con el organizador.'}</p>`);return}
   const cats=cfg.categorias||[];const tallas=cfg.tallas||[];
-  box('inscribir',head+`<div class="fgrid" style="margin-top:10px"><form id="fins" class="form1">
-    <div class="grid2">
-      <label class="field full">Nombre completo *<input id="i-nombre" required autocomplete="name" maxlength="120"></label>
-      <label class="field">Rama *<select id="i-sexo" required><option value="">Elige…</option><option>Varonil</option><option>Femenil</option></select></label>
-      <label class="field">Fecha de nacimiento *<input id="i-nac" type="date" required max="${new Date().toISOString().slice(0,10)}"></label>
-      <label class="field">Categoría *${cats.length?`<select id="i-cat" required><option value="">Elige…</option>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select>`:'<input id="i-cat" required maxlength="80">'}</label>
-      <label class="field">Club o equipo<input id="i-club" maxlength="120"></label>
-      ${tallas.length?`<label class="field">Talla de playera<select id="i-talla"><option value="">Elige…</option>${tallas.map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>`:''}
-      <label class="field">WhatsApp (10 dígitos) *<input id="i-tel" type="tel" inputmode="numeric" required autocomplete="tel-national"></label>
-      <label class="field">Correo (opcional)<input id="i-mail" type="email" autocomplete="email"></label>
-      <label class="field">Ciudad<input id="i-ciudad" maxlength="80"></label>
-    </div>
-    <label class="chk"><input type="checkbox" id="i-resp" required><span>Acepto la carta responsiva: participo por mi propia voluntad, conozco los riesgos del ciclismo, estoy en condiciones de salud para competir y usaré casco. Si el corredor es menor de edad, la acepta su padre, madre o tutor.</span></label>
-    <button class="btn p" id="i-go">Inscribirme</button><p class="err" id="i-err" role="alert"></p>
-  </form>
+  box('inscribir',head+`<div class="fgrid" style="margin-top:10px"><div id="k-box"><p>Cargando…</p></div>
   <aside class="side"><h3>Costo</h3><div class="price" style="text-align:left"><b>${money(cfg.costo)}</b>${cfg.costo_sitio?`<small>El día de la carrera: ${money(cfg.costo_sitio)}</small>`:''}</div>
     <h3>Cómo se paga</h3><p class="small">${esc(cfg.pago_instrucciones||'En efectivo, al recoger tu número.')}</p>
-    <small>Al terminar te damos tu pase con código QR. Muéstralo al recoger tu número.</small></aside></div>`);
-  $('#fins').onsubmit=async e=>{e.preventDefault();$('#i-err').textContent='';
-    const tel=$('#i-tel').value.replace(/\D/g,'');if(tel.length!==10){$('#i-err').textContent='El WhatsApp debe tener 10 dígitos.';return}
-    $('#i-go').disabled=true;
-    const p={nombre:$('#i-nombre').value.trim(),sexo:$('#i-sexo').value,nacimiento:$('#i-nac').value,categoria:$('#i-cat').value.trim(),club:$('#i-club').value.trim(),talla:$('#i-talla')?.value||'',telefono:tel,correo:$('#i-mail').value.trim(),ciudad:$('#i-ciudad').value.trim()};
-    const r=await sb.rpc('inscribir',{p_carrera:cid,p});$('#i-go').disabled=false;
-    if(r.error){$('#i-err').textContent=r.error.message;return}
-    try{const k='rm-pases';const l=JSON.parse(localStorage.getItem(k)||'[]');l.unshift(r.data);localStorage.setItem(k,JSON.stringify(l.slice(0,20)))}catch(_){}
-    location.hash='pase-'+r.data};
+    <small>Al terminar te damos un pase con código QR por persona. Muéstralo al recoger el número.</small></aside></div>`);
+  if(window.RM_CUENTA)await RM_CUENTA.inscribirConCuenta($('#k-box'),car,cfg);
 }
 
 /* ---------- Pase del corredor ---------- */
@@ -118,7 +97,7 @@ async function vPase(cod){
 let EV=null;
 async function vEvento(arg){
   const [id,tab]=String(arg||'').split('/');const cid=+id;
-  if(!O.user){location.hash='entrar';return}
+  if(!O.user){location.hash='entrar-org';return}
   if(!EV||EV.cid!==cid){box('evento','<p>Cargando…</p>');
     const car=await carreraPub(cid);if(!car){box('evento','<h2>No encontramos esa carrera</h2><p><a href="#panel">Volver a mi panel</a></p>');return}
     EV={cid,car,tab:tab||'inscritos',q:'',cat:'',est:'',lst:{cat:'',pend:true,orden:'numero'},prev:null}}
@@ -203,8 +182,8 @@ function editar(x){
     const r=await guardar(x.id,o);if(r){d.close();toast(n?`Inscrito${r.numero?' con el número '+r.numero:''}`:'Guardado');pinta()}};
 }
 function csv(){
-  const H=['Número','Nombre','Rama','Nacimiento','Categoría','Club','Talla','WhatsApp','Correo','Ciudad','Estado','Forma de pago','Monto','Entregado','Origen','Código','Inscrito el'];
-  const L=EV.ins.map(x=>[x.numero,x.nombre,x.sexo,x.nacimiento,x.categoria,x.club,x.talla,x.telefono,x.correo,x.ciudad,EST[x.estado]?.[0],PAGO[x.forma_pago],x.monto,x.entregado?'Sí':'No',x.origen==='en_sitio'?'En sitio':'En línea',x.codigo,new Date(x.creado).toLocaleString('es-MX')]);
+  const H=['Número','Nombre','CURP','Rama','Nacimiento','Categoría','Club','Talla','WhatsApp','Correo','Ciudad','Estado','Forma de pago','Monto','Entregado','Origen','Código','Inscrito el'];
+  const L=EV.ins.map(x=>[x.numero,x.nombre,x.curp,x.sexo,x.nacimiento,x.categoria,x.club,x.talla,x.telefono,x.correo,x.ciudad,EST[x.estado]?.[0],PAGO[x.forma_pago],x.monto,x.entregado?'Sí':'No',x.origen==='en_sitio'?'En sitio':'En línea',x.codigo,new Date(x.creado).toLocaleString('es-MX')]);
   const s='﻿'+[H,...L].map(r=>r.map(c=>{c=c??'';c=String(c);return /[",;\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=`inscritos-${EV.car.carrera.replace(/[^\w]+/g,'-').slice(0,40)}.csv`;a.click();
 }
@@ -216,12 +195,13 @@ function tEntrega(el){
     <div id="e-hits"></div>`;
   const hits=()=>{const q=norm(EV.qe);const h=$('#e-hits');if(!q){h.innerHTML='<p class="mute">Busca al corredor o escanea el código de su pase.</p>';return}
     const l=a.filter(x=>norm([x.nombre,x.codigo,x.numero,x.club].join(' ')).includes(q)||String(x.numero)===q||x.codigo===q.toUpperCase()).slice(0,8);
-    h.innerHTML=l.length?l.map(x=>`<div class="hit"><div class="num">${x.numero??'—'}</div><div style="flex:1;min-width:180px"><h3>${esc(x.nombre)}</h3><div class="meta">${esc(x.categoria||'')}${x.club?' · '+esc(x.club):''}${x.talla?' · Talla '+esc(x.talla):''} ${pill(x.estado)}</div></div>
+    h.innerHTML=l.length?l.map(x=>`<div class="hit">${x.foto?`<img data-foto="${esc(x.foto)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--card)">`:''}<div class="num">${x.numero??'—'}</div><div style="flex:1;min-width:180px"><h3>${esc(x.nombre)}</h3><div class="meta">${esc(x.categoria||'')}${x.club?' · '+esc(x.club):''}${x.talla?' · Talla '+esc(x.talla):''} ${pill(x.estado)}</div></div>
       <div>${x.entregado?`<span class="ok">✓ Entregado ${hora(x.entregado_en)}</span> <button class="btn s sm" data-des="${x.id}">Deshacer</button>`:x.estado==='pendiente'?`<button class="btn p" data-cob="${x.id}">Cobrar y entregar</button>`:`<button class="btn p" data-ent="${x.id}">Entregar número ${x.numero??''}</button>`}</div></div>`).join(''):`<p class="mute">No encontramos a nadie. <button class="linkb" id="e-alta" type="button">Inscribirlo en sitio</button></p>`;
     h.querySelectorAll('[data-ent]').forEach(b=>b.onclick=async()=>{if(await guardar(b.dataset.ent,{entregado:true})){toast('Número entregado');EV.qe='';pinta();$('#e-busca').focus()}});
     h.querySelectorAll('[data-des]').forEach(b=>b.onclick=async()=>{if(await guardar(b.dataset.des,{entregado:false}))pinta()});
     h.querySelectorAll('[data-cob]').forEach(b=>b.onclick=()=>cobrar(byId(b.dataset.cob),true));
-    const al=$('#e-alta');if(al)al.onclick=()=>editar(null)};
+    const al=$('#e-alta');if(al)al.onclick=()=>editar(null);
+    const fs=[...h.querySelectorAll('[data-foto]')];if(fs.length&&window.RM_CUENTA)RM_CUENTA.urls(fs.map(i=>i.dataset.foto)).then(U=>fs.forEach(i=>{if(U[i.dataset.foto])i.src=U[i.dataset.foto]}))};
   hits();const bi=$('#e-busca');bi.oninput=e=>{EV.qe=e.target.value;hits()};bi.focus();
   $('#e-scan').onclick=()=>escanear(code=>{EV.qe=code;bi.value=code;hits()});
 }

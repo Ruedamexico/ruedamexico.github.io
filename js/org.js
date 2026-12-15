@@ -16,7 +16,8 @@ const pronto=id=>box(id,'<h2>Muy pronto</h2><p>Estamos terminando el acceso para
 
 function navUpdate(){
   const a=$('#nav-org');if(!a)return;
-  a.textContent=user?'Mi panel':'Entrar';a.href=user?'#panel':'#entrar';a.dataset.v=user?'panel':'entrar';
+  a.textContent=user?'Mi cuenta':'Entrar';a.href=user?'#cuenta':'#entrar';a.dataset.v=user?'cuenta':'entrar';
+  const pn=$('#nav-panel');if(pn)pn.hidden=!(user&&perfil);
   const ad=$('#nav-admin');if(ad)ad.hidden=!(perfil&&perfil.es_admin);
 }
 async function loadPerfil(){
@@ -25,12 +26,14 @@ async function loadPerfil(){
 }
 
 /* ---------- Entrar / crear cuenta ---------- */
-function vEntrar(){
+const siguiente=()=>{const n=sessionStorage.getItem('rm-next');sessionStorage.removeItem('rm-next');return n||(perfil?'panel':'cuenta')};
+function vEntrar(arg){
   if(!ok)return pronto('entrar');
-  if(user){location.hash='panel';return}
+  if(arg==='org')sessionStorage.setItem('rm-next','panel');
+  if(user){location.hash=siguiente();return}
   const v=box('entrar',`<div class="auth">
-    <h2>Cuenta de organizador</h2>
-    <p class="mute">Publica tu carrera gratis, edítala cuando quieras y recibe el sello de organizador verificado.</p>
+    <h2>${arg==='org'?'Cuenta de organizador':'Entra a Rueda México'}</h2>
+    <p class="mute">${arg==='org'?'Publica tu carrera gratis, recibe inscripciones, entrega números y sube resultados.':'Una sola cuenta para ti y tu familia: te inscribes con un clic y guardas tus pases. Si organizas carreras, es la misma cuenta.'}</p>
     <div class="tabs" role="tablist"><button type="button" class="tab on" data-m="in">Entrar</button><button type="button" class="tab" data-m="up">Crear cuenta</button></div>
     <form id="fauth" class="form1">
       <label class="field">Correo<input type="email" id="a-mail" autocomplete="email" required></label>
@@ -43,12 +46,12 @@ function vEntrar(){
   let mode='in';
   v.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{mode=b.dataset.m;v.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));$('#a-go').textContent=mode==='in'?'Entrar':'Crear cuenta';$('#a-hint').hidden=mode==='in';$('#a-pass').autocomplete=mode==='in'?'current-password':'new-password';$('#a-err').textContent=''});
   $('#fauth').onsubmit=async e=>{e.preventDefault();const email=$('#a-mail').value.trim(),password=$('#a-pass').value;$('#a-err').textContent='';$('#a-go').disabled=true;
-    const r=mode==='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+'/#panel'}});
+    const r=mode==='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+'/#'+(sessionStorage.getItem('rm-next')||'cuenta')}});
     $('#a-go').disabled=false;
     if(r.error){$('#a-err').textContent=traduce(r.error.message);return}
     if(r.data.session)user=r.data.session.user;
     if(mode==='up'&&!r.data.session){$('#a-err').textContent='Te mandamos un correo para confirmar tu cuenta. Ábrelo y después entra aquí.';return}
-    location.hash='panel'};
+    await loadPerfil();navUpdate();location.hash=siguiente()};
   $('#a-olvide').onclick=async()=>{const email=$('#a-mail').value.trim();if(!email){$('#a-err').textContent='Escribe tu correo arriba y vuelve a dar clic.';return}
     const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/#nueva-clave'});$('#a-err').textContent=r.error?traduce(r.error.message):'Si el correo tiene cuenta, te llegará un enlace para cambiar la contraseña.'};
 }
@@ -88,7 +91,7 @@ function perfilForm(cont,after){
 
 async function vPanel(){
   if(!ok)return pronto('panel');
-  if(!user){location.hash='entrar';return}
+  if(!user){location.hash='entrar-org';return}
   await loadPerfil();navUpdate();
   if(!perfil){const v=box('panel',`<h2>Bienvenido a Rueda México</h2><p class="mute">Primero cuéntanos quién organiza. Con estos datos comprobamos que el evento es real antes de publicarlo.</p><div id="pf"></div>`);perfilForm(v.querySelector('#pf'),vPanel);return}
   const {data:cs}=await sb.from('carreras').select('id,carrera,fecha,revision,nota_admin,datos,verificado,actualizado').eq('owner',user.id).order('fecha');
@@ -99,6 +102,7 @@ async function vPanel(){
     <details style="margin-top:28px"><summary><b>Mis datos de organizador</b></summary><div id="pf" style="margin-top:12px"></div></details>`);
   perfilForm(v.querySelector('#pf'),vPanel);
   $('#salir').onclick=async()=>{await sb.auth.signOut();location.hash='inicio'};
+  navUpdate();
 }
 
 /* ---------- Publicar / editar carrera ---------- */
@@ -137,7 +141,7 @@ function leerTexto(t){
 }
 async function vPublicar(id){
   if(!ok)return pronto('publicar');
-  if(!user){location.hash='entrar';return}
+  if(!user){location.hash='entrar-org';return}
   if(!perfil)await loadPerfil();
   if(!perfil){location.hash='panel';return}
   let row=null;
@@ -191,7 +195,7 @@ async function vPublicar(id){
 /* ---------- Administración (Campeon) ---------- */
 async function vAdmin(){
   if(!ok)return pronto('admin');
-  if(!user){location.hash='entrar';return}
+  if(!user){location.hash='entrar-org';return}
   await loadPerfil();navUpdate();
   if(!perfil?.es_admin){box('admin','<h2>Solo administradores</h2>');return}
   const [{data:ps},{data:cs}]=await Promise.all([sb.from('perfiles').select('*').order('creado',{ascending:false}),sb.from('carreras').select('*').neq('revision','borrador').order('actualizado',{ascending:false})]);

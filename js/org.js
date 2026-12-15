@@ -95,7 +95,7 @@ async function vPanel(){
   const v=box('panel',`<div class="head"><div><h2>Hola, ${esc(perfil.nombre||'organizador')}</h2><p class="mute">${esc(perfil.organizacion||'')} · ${esc(user.email)}</p></div><div class="acts" style="margin:0"><a class="btn p" href="#publicar">Publicar una carrera</a><button class="btn s" id="salir" type="button">Salir</button></div></div>
     <div class="verif ${perfil.verificado?'si':''}">${perfil.verificado?'<b>Organizador verificado.</b> Tus carreras salen con el sello y los cambios que hagas se publican al momento.':`<b>Verificación pendiente.</b> Para confirmar que tu evento es real te escribiremos desde la página de Facebook de Rueda México a <a href="${esc(perfil.facebook||'#')}" target="_blank" rel="noopener">tu página</a>, o por WhatsApp al ${esc(perfil.whatsapp||'')}. Contesta el mensaje y te verificamos. Mientras, tus carreras se revisan antes de publicarse.`}</div>
     <h3 style="margin:24px 0 10px">Mis carreras</h3>
-    <div class="races">${(cs||[]).length?cs.map(c=>{const r={...c.datos,Fecha:c.fecha,Carrera:c.carrera};return `<div class="race mine"><div class="date"><b>${RM.pd(c.fecha).getDate()}</b><span>${RM.MES[RM.pd(c.fecha).getMonth()].slice(0,3)}</span></div><div><h3>${esc(c.carrera)}</h3><div class="meta">${revTag(c.revision)}<span>Ficha ${score(r)} de 8</span>${c.nota_admin&&c.revision==='rechazada'?`<span class="err">Nota: ${esc(c.nota_admin)}</span>`:''}</div></div><div class="acts" style="margin:0"><a class="btn s sm" href="#publicar-${c.id}">Editar</a><a class="btn s sm" href="#carrera-O${c.id}">Ver ficha</a></div></div>`}).join(''):'<p class="empty">Aún no publicas carreras. Empieza con "Publicar una carrera".</p>'}</div>
+    <div class="races">${(cs||[]).length?cs.map(c=>{const r={...c.datos,Fecha:c.fecha,Carrera:c.carrera};return `<div class="race mine"><div class="date"><b>${RM.pd(c.fecha).getDate()}</b><span>${RM.MES[RM.pd(c.fecha).getMonth()].slice(0,3)}</span></div><div><h3>${esc(c.carrera)}</h3><div class="meta">${revTag(c.revision)}<span>Ficha ${score(r)} de 8</span>${c.nota_admin&&c.revision==='rechazada'?`<span class="err">Nota: ${esc(c.nota_admin)}</span>`:''}</div></div><div class="acts" style="margin:0"><a class="btn p sm" href="#evento-${c.id}">Inscritos y resultados</a><a class="btn s sm" href="#publicar-${c.id}">Editar</a><a class="btn s sm" href="#carrera-O${c.id}">Ver ficha</a></div></div>`}).join(''):'<p class="empty">Aún no publicas carreras. Empieza con "Publicar una carrera".</p>'}</div>
     <details style="margin-top:28px"><summary><b>Mis datos de organizador</b></summary><div id="pf" style="margin-top:12px"></div></details>`);
   perfilForm(v.querySelector('#pf'),vPanel);
   $('#salir').onclick=async()=>{await sb.auth.signOut();location.hash='inicio'};
@@ -230,5 +230,5 @@ const ready=(async()=>{
 })();
 const wrap=f=>async a=>{await ready;return f(a)};
 const VIEWS={entrar:wrap(vEntrar),'nueva-clave':wrap(vNuevaClave),panel:wrap(vPanel),publicar:wrap(vPublicar),admin:wrap(vAdmin)};
-window.RM_ORG={VIEWS,publicadas,una,ready};
+window.RM_ORG={VIEWS,publicadas,una,ready,sb,get user(){return user},get perfil(){return perfil}};
 }

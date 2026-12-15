@@ -276,6 +276,7 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
 <section id="v-pase" hidden></section>
 <section id="v-evento" hidden></section>
 <section id="v-cuenta" hidden></section>
+<section id="v-ranking" hidden></section>
 </main>
 
 <section class="band org" id="orgband"><div class="wrap">
@@ -439,12 +440,12 @@ function renderFicha(id){
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 
-const ORGV=['entrar','nueva-clave','panel','publicar','admin','inscribir','pase','evento','cuenta'];
+const ORGV=['entrar','nueva-clave','panel','publicar','admin','inscribir','pase','evento','cuenta','ranking'];
 function route(){
   const h=location.hash.slice(1)||'inicio';let arg;
   let view=h.startsWith('carrera-')?'carrera':(['inicio','calendario','resultados','organizadores',...ORGV].includes(h)?h:'inicio');
   if(/^publicar-\d+$/.test(h)){view='publicar';arg=h.slice(9)}
-  let m;if(m=/^inscribir-O(\d+)$/.exec(h)){view='inscribir';arg=m[1]}else if(m=/^pase-([A-Za-z0-9]+)$/.exec(h)){view='pase';arg=m[1]}else if(m=/^evento-(\d+(?:\/\w+)?)$/.exec(h)){view='evento';arg=m[1]}else if(m=/^cuenta\/(\w+)$/.exec(h)){view='cuenta';arg=m[1]}else if(m=/^entrar-(\w+)$/.exec(h)){view='entrar';arg=m[1]}
+  let m;if(m=/^inscribir-O(\d+)$/.exec(h)){view='inscribir';arg=m[1]}else if(m=/^pase-([A-Za-z0-9]+)$/.exec(h)){view='pase';arg=m[1]}else if(m=/^evento-(\d+(?:\/\w+)?)$/.exec(h)){view='evento';arg=m[1]}else if(m=/^cuenta\/(\w+)$/.exec(h)){view='cuenta';arg=m[1]}else if(m=/^entrar-(\w+)$/.exec(h)){view='entrar';arg=m[1]}else if(m=/^ranking-(\d+)$/.exec(h)){view='ranking';arg=m[1]}
   for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+view;
   for(const a of document.querySelectorAll('.links a'))a.toggleAttribute('aria-current',a.dataset.v===view||(view==='carrera'&&a.dataset.v===((R.find(x=>'carrera-'+x.ID===h)&&isPast(R.find(x=>'carrera-'+x.ID===h)))?'resultados':'calendario'))||((view==='publicar'||view==='evento')&&a.dataset.v==='panel'));
   $('#orgband').hidden=view==='organizadores'||ORGV.includes(view);
@@ -477,7 +478,8 @@ route();
 </script>
 <script src="js/qrcode-2.0.4.js"></script>
 <script src="js/org.js?v=6"></script>
-<script src="js/insc.js?v=2"></script>
-<script src="js/cuenta.js?v=1"></script>
+<script src="js/serial.js?v=1"></script>
+<script src="js/insc.js?v=3"></script>
+<script src="js/cuenta.js?v=2"></script>
 </body>
 </html>

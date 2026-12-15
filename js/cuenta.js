@@ -82,21 +82,39 @@ async function vCuenta(tab){
     v.querySelector('#cf').append(formPersona(null,true,()=>{const nx=sessionStorage.getItem('rm-next');if(nx&&nx!=='cuenta'){sessionStorage.removeItem('rm-next');location.hash=nx}else vCuenta()}));return}
   tab=tab||'familia';
   const fam=cs.filter(x=>!x.titular);
-  const [U,mis]=await Promise.all([urls(cs.map(x=>x.foto)),sb.rpc('mis_inscripciones')]);
-  const ins=mis.data||[];
+  const [U,mis,mr]=await Promise.all([urls(cs.map(x=>x.foto)),sb.rpc('mis_inscripciones'),sb.rpc('mis_resultados')]);
+  const ins=mis.data||[];const res=mr.data||[];
   const persona=x=>`<div class="hit">${avatar(U[x.foto],x.nombre)}<div style="flex:1;min-width:180px"><h3>${esc(x.nombre)}</h3><div class="meta">${x.titular?'Titular':esc(x.parentesco||'')} · ${esc(x.sexo||'')} · nació ${x.nacimiento?fecha(x.nacimiento):'—'}${x.club?' · '+esc(x.club):''}${x.talla?' · Talla '+esc(x.talla):''}</div><small class="mute">CURP ${esc(x.curp||'')}</small></div><div><button class="btn s sm" data-ed="${x.id}">Editar</button>${x.titular?'':` <button class="btn s sm" data-del="${x.id}">Quitar</button>`}</div></div>`;
   const v=box('cuenta',`<div class="head"><div style="display:flex;gap:14px;align-items:center">${avatar(U[yo.foto],yo.nombre,72)}<div><h2 style="margin:0">Hola, ${esc(yo.nombre.split(' ')[0])}</h2><p class="mute" style="margin:0">${esc(O.user.email)}</p></div></div><div class="acts" style="margin:0"><a class="btn p" href="#calendario">Buscar carreras</a><button class="btn s" id="salir2" type="button">Salir</button></div></div>
-    <nav class="etabs"><a href="#cuenta/familia" class="${tab==='familia'?'on':''}">Mis datos y mi familia</a><a href="#cuenta/inscripciones" class="${tab==='inscripciones'?'on':''}">Mis inscripciones (${ins.length})</a></nav>
+    <nav class="etabs"><a href="#cuenta/familia" class="${tab==='familia'?'on':''}">Mis datos y mi familia</a><a href="#cuenta/inscripciones" class="${tab==='inscripciones'?'on':''}">Mis inscripciones (${ins.length})</a><a href="#cuenta/resultados" class="${tab==='resultados'?'on':''}">Mis resultados (${res.length})</a></nav>
     <div id="ct"></div>
     ${O.perfil?'<p class="small mute" style="margin-top:24px">También eres organizador: <a href="#panel">ir a Mi panel</a>.</p>':'<p class="small mute" style="margin-top:24px">¿Organizas carreras? <a href="#panel">Activa tu panel de organizador</a>.</p>'}`);
   $('#salir2').onclick=async()=>{await sb.auth.signOut();CS=null;location.hash='inicio'};
   const ct=v.querySelector('#ct');
+  if(tab==='resultados'){misResultados(ct,cs,res,U);return}
   if(tab==='inscripciones'){ct.innerHTML=ins.length?ins.map(i=>`<div class="hit"><div class="num">${i.numero??'—'}</div><div style="flex:1;min-width:200px"><h3>${esc(i.carrera)}</h3><div class="meta">${fecha(i.fecha)} · ${esc(i.nombre)} · ${esc(i.categoria||'')} <span class="rev ${i.estado==='pagada'?'verde':i.estado==='cancelada'?'gris':'amarillo'}">${i.estado==='pagada'?'Pagado':i.estado==='cancelada'?'Cancelada':'Por pagar '+money(i.costo)}</span>${i.entregado?' · número entregado':''}</div></div><a class="btn p sm" href="#pase-${esc(i.codigo)}">Ver pase</a></div>`).join(''):'<p class="empty">Aún no tienes inscripciones. <a href="#calendario">Busca una carrera</a> con el botón "Inscribirme aquí".</p>';return}
   ct.innerHTML=`<h3 class="h3s">Mis datos</h3><div id="c-yo">${persona(yo)}</div><h3 class="h3s">Mi familia (${fam.length})</h3><p class="small mute">Agrega a tus hijos, pareja o a quien inscribas seguido. Al inscribirte solo los marcas.</p><div id="c-fam">${fam.map(persona).join('')||'<p class="mute">Todavía no agregas familiares.</p>'}</div><p><button class="btn s" id="c-add" type="button">+ Agregar familiar</button></p><div id="c-form"></div>`;
   const abre=(p,tit)=>{const f=$('#c-form');f.innerHTML=`<div class="card"><h3>${p?'Editar a '+esc(p.nombre):tit?'Mis datos':'Nuevo familiar'}</h3></div>`;f.firstChild.append(formPersona(p,tit??p?.titular,()=>vCuenta('familia'),()=>{f.innerHTML=''}));f.scrollIntoView({behavior:'smooth'})};
   $('#c-add').onclick=()=>abre(null,false);
   ct.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>abre(cs.find(x=>x.id===b.dataset.ed)));
   ct.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=cs.find(y=>y.id===b.dataset.del);if(!window.confirm(`¿Quitar a ${x.nombre} de tu familia? Sus inscripciones pasadas se conservan.`))return;const r=await sb.from('corredores').delete().eq('id',x.id);if(r.error)return toast(r.error.message);CS=null;vCuenta('familia')});
+}
+
+/* ---------- Mis resultados (yo y mi familia) ---------- */
+async function misResultados(ct,cs,res,U){
+  if(!res.length){ct.innerHTML='<p class="empty">Aún no hay resultados tuyos ni de tu familia. Cuando el organizador publique los resultados de una carrera donde se inscribieron, aparecen aquí solos, junto con su lugar en el serial si la carrera es de uno.</p>';return}
+  const quien=[...new Map(res.map(r=>[r.corredor_id||r.nombre,r.nombre])).entries()];
+  const SER={};
+  const fila=async r=>{let ser='';
+    for(const x of r.seriales||[]){if(!window.RM_SER)break;SER[x.id]??=RM_SER.cargaSerial(x.id).then(s=>s&&RM_SER.ranking(s));const R=await SER[x.id];if(!R)continue;
+      const l=R.cats[r.categoria||'General']||[];const p=l.find(y=>y.clave===r.clave);
+      if(p)ser+=`<div class="small" style="margin-top:4px">Serial <b>${esc(x.nombre)}</b>: lugar <b>${p.lugar}</b> de ${l.length} con <b>${p.total} pts</b> en ${p.n} fecha${p.n>1?'s':''}${R.s.min_fechas&&!p.ok?` · le falta${R.s.min_fechas-p.n>1?'n':''} ${R.s.min_fechas-p.n} para premiación`:''} · <a href="#ranking-${x.id}">ver ranking</a></div>`}
+    const per=cs.find(c=>c.id===r.corredor_id);
+    return `<div class="hit mres" data-q="${esc(r.corredor_id||r.nombre)}"><div class="pos">${r.pos?r.pos+'º':'—'}</div>${avatar(per&&U[per.foto],r.nombre,48)}<div style="flex:1;min-width:200px"><h3><a href="#carrera-O${r.carrera_id}">${esc(r.carrera)}</a></h3><div class="meta">${fecha(r.fecha)} · ${esc(r.nombre)} · ${esc(r.categoria||'General')}${r.pos?` · ${r.pos}º de ${r.de}`:''}${r.tiempo?' · '+esc(r.tiempo):''}${r.numero?' · núm. '+r.numero:''}</div>${ser}</div></div>`};
+  ct.innerHTML=`${quien.length>1?`<div class="chips" id="mr-q" style="margin:6px 0 12px"><button class="chip on" data-q="" type="button">Todos</button>${quien.map(([k,n])=>`<button class="chip" data-q="${esc(k)}" type="button">${esc(n.split(' ')[0])}</button>`).join('')}</div>`:''}<div id="mr-l"><p>Cargando…</p></div>`;
+  $('#mr-l').innerHTML=(await Promise.all(res.map(fila))).join('');
+  const q=$('#mr-q');if(q)q.onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;q.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));
+    ct.querySelectorAll('#mr-l .mres').forEach(x=>x.hidden=!!b.dataset.q&&x.dataset.q!==b.dataset.q)};
 }
 
 /* ---------- Inscripción con cuenta (la usa #inscribir-O<id>) ---------- */

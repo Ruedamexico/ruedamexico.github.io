@@ -50,14 +50,18 @@ async function pintaFicha(rid,root){
     a.innerHTML=`<a class="btn p" href="#inscribir-O${cid}" style="width:100%;margin:6px 0">Inscribirme aquí</a><small>Te damos tu pase con código QR para recoger tu número.</small>`;
     side.querySelectorAll('a.btn.p').forEach(x=>{if(/Inscribirme/.test(x.textContent))x.remove()});side.querySelectorAll('small,p.insn').forEach(x=>{if(/directamente con el organizador|Por anunciar|por confirmar/i.test(x.textContent))x.remove()});
     h?h.after(a):side.prepend(a)}
-  const rows=res.data||[];
-  if(rows.length){const host=root.querySelector('.fgrid>div');if(!host)return;const s=document.createElement('section');s.className='fsec';s.id='f-ores';
-    s.innerHTML=`<h2>Resultados</h2>${tablaRes(rows)}`;host.prepend(s)}
+  const rows=res.data||[];const sers=window.RM_SER?await RM_SER.deCarrera(cid):[];
+  const host=root.querySelector('.fgrid>div');if(!host||location.hash!=='#carrera-'+rid)return;
+  const sl=sers.map(x=>`<a class="btn s sm" href="#ranking-${x.id}">Ranking del serial ${esc(x.nombre)}</a>`).join(' ');
+  if(rows.length){const s=document.createElement('section');s.className='fsec';s.id='f-ores';
+    s.innerHTML=`<h2>Resultados</h2>${sl?`<p>${sl}</p>`:''}${tablaRes(rows)}`;host.prepend(s)}
+  else if(sl){const s=document.createElement('section');s.className='fsec';s.innerHTML=`<p>Esta carrera es fecha de un serial. ${sl}</p>`;host.prepend(s)}
 }
 async function carreraPub(cid){const r=await sb.from('carreras').select('id,carrera,fecha,datos,revision,owner').eq('id',cid).maybeSingle();return r.data}
 function tablaRes(rows){
   const g={};for(const x of rows)(g[x.categoria||'General']??=[]).push(x);
-  return Object.entries(g).map(([c,l])=>`<h3 class="h3s">${esc(c)}</h3><div class="scroll"><table class="tbl rtbl"><thead><tr><th>Lugar</th><th>Núm.</th><th>Nombre</th><th>Club</th><th class="n">Tiempo</th></tr></thead><tbody>${l.sort((a,b)=>(a.pos??999)-(b.pos??999)).map(x=>`<tr><td><b>${x.pos??''}</b></td><td>${x.numero??''}</td><td>${esc(x.nombre)}</td><td>${esc(x.club||'')}</td><td class="n">${esc(x.tiempo||'')}</td></tr>`).join('')}</tbody></table></div>`).join('');
+  const ch=window.RM_SER?RM_SER.chipsCat(g):'';
+  return `<div class="rbox">${ch}${Object.entries(g).map(([c,l])=>`<div data-cat="${esc(c)}"><h3 class="h3s">${esc(c)} <small class="mute">(${l.length})</small></h3><div class="scroll"><table class="tbl rtbl"><thead><tr><th>Lugar</th><th>Núm.</th><th>Nombre</th><th>Club</th><th class="n">Tiempo</th></tr></thead><tbody>${l.sort((a,b)=>(a.pos??999)-(b.pos??999)).map(x=>`<tr><td><b>${x.pos??''}</b></td><td>${x.numero??''}</td><td>${esc(x.nombre)}</td><td>${esc(x.club||'')}</td><td class="n">${esc(x.tiempo||'')}</td></tr>`).join('')}</tbody></table></div></div>`).join('')}</div>`;
 }
 
 /* ---------- Inscripción del corredor ---------- */
@@ -110,7 +114,7 @@ async function cargar(){
   const [cfg,ins,res]=await Promise.all([config(EV.cid),sb.from('inscripciones').select('*').eq('carrera_id',EV.cid).order('creado'),sb.from('resultados').select('*').eq('carrera_id',EV.cid).order('categoria').order('pos')]);
   EV.cfg=cfg;EV.ins=ins.data||[];EV.res=res.data||[];if(ins.error)EV.err=ins.error.message;
 }
-const TABS=[['inscritos','Inscritos'],['entrega','Entrega de números'],['lista','Lista para imprimir'],['resultados','Resultados'],['reporte','Reporte de ingresos'],['ajustes','Ajustes de inscripción']];
+const TABS=[['inscritos','Inscritos'],['entrega','Entrega de números'],['lista','Lista para imprimir'],['resultados','Resultados'],['serial','Serial y puntos'],['reporte','Reporte de ingresos'],['ajustes','Ajustes de inscripción']];
 const activos=()=>EV.ins.filter(x=>x.estado!=='cancelada');
 const cats=()=>{const s=new Set([...(EV.cfg?.categorias||[]),...EV.ins.map(x=>x.categoria).filter(Boolean)]);return [...s]};
 function pinta(){
@@ -118,7 +122,7 @@ function pinta(){
   const v=box('evento',`<a class="back2" href="#panel">← Mi panel</a><h2 style="margin-bottom:2px">${esc(c.carrera)}</h2><p class="mute" style="margin-top:0">${fecha(c.fecha)}${EV.cfg?` · Inscripción en línea ${EV.cfg.abierta?'<b class="ok">abierta</b>':'cerrada'}`:''}</p>
     ${EV.err?`<p class="err">${esc(EV.err)}</p>`:''}
     <nav class="etabs">${TABS.map(([k,l])=>`<a href="#evento-${EV.cid}/${k}" class="${EV.tab===k?'on':''}">${l}</a>`).join('')}</nav><div id="etab"></div>`);
-  ({inscritos:tInscritos,entrega:tEntrega,lista:tLista,resultados:tResultados,reporte:tReporte,ajustes:tAjustes})[EV.tab](v.querySelector('#etab'));
+  ({inscritos:tInscritos,entrega:tEntrega,lista:tLista,resultados:tResultados,serial:el=>window.RM_SER?RM_SER.orgSerial(el,EV.cid,EV.car.carrera):(el.textContent='Recarga la página'),reporte:tReporte,ajustes:tAjustes})[EV.tab](v.querySelector('#etab'));
 }
 const kpis=()=>{const a=activos(),p=a.filter(x=>x.estado==='pagada');const por=a.filter(x=>x.estado==='pendiente');
   return `<div class="kpis"><div class="card"><b>${a.length}</b><span>inscritos</span></div><div class="card"><b>${p.length}</b><span>pagados</span></div><div class="card"><b>${money(por.reduce((s,x)=>s+(+x.monto||+EV.cfg?.costo||0),0))}</b><span>por cobrar (${por.length})</span></div><div class="card"><b>${a.filter(x=>x.entregado).length}</b><span>números entregados</span></div><div class="card"><b>${money(p.reduce((s,x)=>s+(+x.monto||0),0))}</b><span>ingresos</span></div></div>`};
@@ -256,15 +260,17 @@ function parsear(txt){
 }
 function tResultados(el){
   const META='rm-meta-'+EV.cid;const mt=JSON.parse(localStorage.getItem(META)||'{"ini":null,"l":[]}');
-  el.innerHTML=`${EV.res.length?`<div class="okbox" style="margin:10px 0"><b>Resultados publicados (${EV.res.length}).</b> Ya salen en tu ficha: <a href="#carrera-O${EV.cid}">ver</a>. Si vuelves a publicar, se reemplazan.</div>`:''}
+  el.innerHTML=`${EV.res.length?`<div class="okbox" style="margin:10px 0"><b>Resultados publicados: ${EV.res.length} corredores en ${new Set(EV.res.map(x=>x.categoria||'General')).size} categorías.</b> Ya salen en tu ficha: <a href="#carrera-O${EV.cid}">ver</a>. ¿Es fecha de un serial? Mira la suma de puntos en <a href="#evento-${EV.cid}/serial">Serial y puntos</a>.</div>
+    <h3 class="h3s">Resultados por categoría</h3><p class="small mute">Toca una categoría para ver solo esa.</p>${tablaRes(EV.res)}`:''}
+    <details id="r-sub" style="margin-top:18px" ${EV.res.length&&!EV.prev?'':'open'}><summary><b>${EV.res.length?'Volver a subir o corregir resultados':'Subir resultados'}</b></summary>
     <div class="grid2"><div class="card"><h3>Opción 1: pegar desde Excel</h3><p class="small mute">Selecciona en tu Excel las columnas <b>Lugar, Número, Nombre, Categoría, Club, Tiempo</b> (con o sin encabezados), cópialas y pégalas aquí. Si solo pones el número, tomamos nombre y categoría de tus inscritos.</p>
       <textarea id="r-txt" rows="7" style="width:100%" placeholder="1	23	Juan Pérez	Élite	Club X	1:45:10"></textarea>
       <div class="acts" style="margin:8px 0 0"><label class="btn s sm upb">O sube un archivo CSV<input type="file" id="r-file" accept=".csv,.txt,.tsv,text/csv" hidden></label><button class="btn p sm" id="r-ver" type="button">Revisar</button></div></div>
     <div class="card"><h3>Opción 2: capturar llegadas en la meta</h3><p class="small mute">Da clic en <b>Arranque</b> al dar la salida. Cuando llegue cada corredor, escribe su número y da Enter: guardamos su tiempo y su lugar en su categoría.</p>
       <div class="tool"><button class="btn ${mt.ini?'s':'p'} sm" id="r-ini" type="button">${mt.ini?'Arranque: '+hora(mt.ini):'Arranque'}</button><input id="r-num" type="number" inputmode="numeric" placeholder="Número que llega" class="big" style="max-width:220px" ${mt.ini?'':'disabled'}></div>
       <p class="small">${mt.l.length} llegadas capturadas. ${mt.l.length?'<button class="linkb" id="r-usar" type="button">Pasarlas a la revisión</button> · <button class="linkb" id="r-borra" type="button">Borrar captura</button>':''}</p></div></div>
-    <div id="r-prev"></div>
-    ${EV.res.length?`<h3 class="h3s">Publicados</h3>${tablaRes(EV.res)}<p><button class="btn s sm" id="r-del" type="button">Borrar resultados publicados</button></p>`:''}`;
+    ${EV.res.length?`<p><button class="btn s sm" id="r-del" type="button">Borrar resultados publicados</button></p>`:''}</details>
+    <div id="r-prev"></div>`;
   const prev=rows=>{EV.prev=rows;const p=$('#r-prev');if(!rows||!rows.length){p.innerHTML=rows?'<p class="err">No encontramos filas con nombre. Revisa que copiaste las columnas.</p>':'';return}
     p.innerHTML=`<h3 class="h3s">Revisión: ${rows.length} corredores</h3>${tablaRes(rows)}<p class="acts"><button class="btn p" id="r-pub" type="button">Publicar resultados</button><button class="btn s" id="r-can" type="button">Descartar</button></p>`;
     $('#r-can').onclick=()=>prev(null);

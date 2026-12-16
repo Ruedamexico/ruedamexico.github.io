@@ -50,6 +50,7 @@ async function pintaFicha(rid,root){
     a.innerHTML=`<a class="btn p" href="#inscribir-O${cid}" style="width:100%;margin:6px 0">Inscribirme aquí</a><small>Te damos tu pase con código QR para recoger tu número.</small>`;
     side.querySelectorAll('a.btn.p').forEach(x=>{if(/Inscribirme/.test(x.textContent))x.remove()});side.querySelectorAll('small,p.insn').forEach(x=>{if(/directamente con el organizador|Por anunciar|por confirmar/i.test(x.textContent))x.remove()});
     h?h.after(a):side.prepend(a)}
+  if(r&&r.demo&&!root.querySelector('.demob')){const n=document.createElement('div');n.className='note demob';n.style.margin='0 0 14px';n.innerHTML='<b>Carrera de prueba.</b> Esta cuenta está probando Rueda México: la carrera no sale en el calendario.'+(r.datos&&r.datos.ejemplo?' Los datos son de ejemplo.':'');(root.querySelector('.fgrid')||root).before(n)}
   const rows=res.data||[];const sers=window.RM_SER?await RM_SER.deCarrera(cid):[];
   const host=root.querySelector('.fgrid>div');if(!host||location.hash!=='#carrera-'+rid)return;
   const sl=sers.map(x=>`<a class="btn s sm" href="#ranking-${x.id}">Ranking del serial ${esc(x.nombre)}</a>`).join(' ');
@@ -57,7 +58,7 @@ async function pintaFicha(rid,root){
     s.innerHTML=`<h2>Resultados</h2>${sl?`<p>${sl}</p>`:''}${tablaRes(rows)}`;host.prepend(s)}
   else if(sl){const s=document.createElement('section');s.className='fsec';s.innerHTML=`<p>Esta carrera es fecha de un serial. ${sl}</p>`;host.prepend(s)}
 }
-async function carreraPub(cid){const r=await sb.from('carreras').select('id,carrera,fecha,datos,revision,owner').eq('id',cid).maybeSingle();return r.data}
+async function carreraPub(cid){const r=await sb.from('carreras').select('id,carrera,fecha,datos,revision,owner,demo').eq('id',cid).maybeSingle();return r.data}
 function tablaRes(rows){
   const g={};for(const x of rows)(g[x.categoria||'General']??=[]).push(x);
   const ch=window.RM_SER?RM_SER.chipsCat(g):'';

@@ -1,0 +1,9 @@
+# Funciones de Mercado Pago: Mercado Pago las llama sin sesión, así que no exigen JWT.
+[functions.mp-conectar]
+verify_jwt = false
+[functions.mp-oauth]
+verify_jwt = false
+[functions.mp-pagar]
+verify_jwt = false
+[functions.mp-aviso]
+verify_jwt = false

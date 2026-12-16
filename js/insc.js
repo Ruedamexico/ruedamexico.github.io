@@ -12,7 +12,9 @@ const fecha=d=>{const x=RM.pd(d);return `${x.getDate()} de ${RM.MES[x.getMonth()
 const hoy=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const hora=t=>t?new Date(t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}):'';
-const PAGO={efectivo:'Efectivo',transferencia:'Transferencia',cortesia:'Cortesía'};
+const PAGO={efectivo:'Efectivo',transferencia:'Transferencia',cortesia:'Cortesía',mercadopago:'En línea (Mercado Pago)'};
+const FN=n=>(window.RM_CFG?.url||'').replace(/\/$/,'')+'/functions/v1/'+n;
+const fnPost=async(n,body,tok)=>{const h={'Content-Type':'application/json',apikey:RM_CFG.key};if(tok)h['x-rm-token']=tok;const r=await fetch(FN(n),{method:'POST',headers:h,body:JSON.stringify(body||{})});const d=await r.json().catch(()=>({}));if(!r.ok||d.error)throw new Error(d.error||'No se pudo conectar. Intenta de nuevo.');return d};
 const EST={pendiente:['Por pagar','amarillo'],pagada:['Pagado','verde'],cancelada:['Cancelada','gris']};
 const pill=e=>`<span class="rev ${EST[e]?.[1]||''}">${EST[e]?.[0]||esc(e)}</span>`;
 const splitCats=t=>String(t||'').split(/\n|;|,(?![^(]*\))/).map(x=>x.replace(/^[\s•\-–*]+/,'').trim()).filter(x=>x&&x.length<80);
@@ -93,9 +95,23 @@ async function vPase(cod){
     <div class="qr">${qrSvg(url)}</div><p style="letter-spacing:.15em;font-weight:800;font-size:20px;margin:0">${esc(p.codigo)}</p>
     ${p.numero?`<div class="num">#${p.numero}</div><p class="mute small" style="margin:0">Tu número de competidor</p>`:'<p class="mute small">Tu número se asigna al pagar.</p>'}
     <dl><dt>Nombre</dt><dd>${esc(p.nombre)}</dd><dt>Categoría</dt><dd>${esc(p.categoria||'—')}</dd>${p.club?`<dt>Club</dt><dd>${esc(p.club)}</dd>`:''}${p.lugar||p.ciudad?`<dt>Lugar</dt><dd>${esc(p.lugar||p.ciudad)}</dd>`:''}${p.kit?`<dt>Entrega de números</dt><dd style="white-space:pre-line">${esc(p.kit)}</dd>`:''}</dl>
-    ${est}
+    ${est}<div id="pz-linea"></div>
     <p class="small mute">Toma captura de esta pantalla o guarda el enlace. Con él puedes volver a ver tu pase.</p>
     <div class="acts" style="justify-content:center"><a class="btn s sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Mi pase para '+p.carrera+': '+url)}">Mandármelo por WhatsApp</a><a class="btn s sm" href="#carrera-O${p.carrera_id}">Ver la carrera</a></div></div>`);
+  if(p.estado==='pendiente'&&p.pago_linea)pagoLinea($('#pz-linea'),p);
+}
+async function pagoLinea(el,p){
+  const precio=+(p.por_pagar||p.monto||p.costo||0);if(!(precio>0))return;
+  const r=await sb.rpc('cargo_servicio',{precio});const cargo=+(r.data||0);const total=Math.round((precio+cargo)*100)/100;
+  el.innerHTML=`<div class="card" style="text-align:left;margin:12px 0;border:2px solid var(--rosa)"><b style="font-size:18px">Paga en línea ahora</b>
+    <p class="small mute" style="margin:4px 0 10px">Con tarjeta de débito o crédito, en OXXO o por transferencia, con Mercado Pago.</p>
+    <table class="tbl" style="width:100%"><tr><td>Inscripción${p.paquete?' (todas las fechas del paquete)':''}</td><td class="n">${money(precio)}</td></tr>
+    <tr><td>Cargo por servicio de pago en línea</td><td class="n">${money(cargo)}</td></tr>
+    <tr><td><b>Total</b></td><td class="n"><b>${money(total)}</b></td></tr></table>
+    <p class="small mute">El cargo por servicio cubre la comisión del cobro en línea para que el organizador reciba completo tu pago. Si pagas en efectivo al organizador, no hay cargo.</p>
+    <button class="btn p" type="button" id="pz-btn" style="width:100%">Pagar ${money(total)} en línea</button> <span class="err" id="pz-err"></span></div>`;
+  const pb=el.querySelector('#pz-btn');if(!pb)return;pb.onclick=async()=>{const b=pb;b.disabled=true;b.textContent='Abriendo Mercado Pago…';
+    try{const d=await fnPost('mp-pagar',{codigo:p.codigo});location.href=d.url}catch(e){el.querySelector('#pz-err').textContent=e.message;b.disabled=false;b.textContent=`Pagar ${money(total)} en línea`}};
 }
 
 /* ---------- Panel del evento (organizador) ---------- */
@@ -330,16 +346,40 @@ function tAjustes(el){
       <label class="field">Primer número de competidor<input id="g-num" type="number" min="1" value="${c.num_inicio??1}"></label></div>
     <p class="small mute">No pongas aquí números de tarjeta. Si das una cuenta para transferencias, verifica tú mismo cada pago antes de marcarlo como pagado.</p>
     <button class="btn p">Guardar</button> <span class="err" id="g-err"></span></form>
+    <div class="card" id="g-mp" style="margin-top:18px"><p class="mute">Cargando pago en línea…</p></div>
     ${EV.cfg?`<div class="card" style="margin-top:18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div style="width:130px">${qrSvg(linkInsc(EV.cid),3)}</div><div><b>Enlace de inscripción</b><br><a href="${linkInsc(EV.cid)}" target="_blank" rel="noopener">${linkInsc(EV.cid)}</a><p class="small mute">Ponlo en tu publicación de Facebook o WhatsApp en lugar del formulario de Google. El QR sirve para tu flyer.</p><button class="btn s sm" type="button" id="g-copy">Copiar enlace</button></div></div>`:''}`;
   $('#fcfg').onsubmit=async e=>{e.preventDefault();const num=v=>v===''?null:Number(v);
     const row={carrera_id:EV.cid,abierta:$('#g-ab').checked,categorias:$('#g-cats').value.split('\n').map(x=>x.trim()).filter(Boolean),costo:num($('#g-costo').value),costo_sitio:num($('#g-sitio').value),pago_instrucciones:$('#g-pago').value.trim()||null,tallas:$('#g-tallas').value.split(',').map(x=>x.trim()).filter(Boolean),num_inicio:Math.max(1,parseInt($('#g-num').value)||1),actualizado:new Date().toISOString()};
     const r=await sb.from('inscripcion_config').upsert(row).select().single();if(r.error){$('#g-err').textContent=r.error.message;return}
     const nuevo=!EV.cfg;EV.cfg=r.data;toast(row.abierta?'Listo: tu inscripción está abierta':'Guardado');if(nuevo)EV.tab='inscritos';pinta()};
   const cp=$('#g-copy');if(cp)cp.onclick=()=>navigator.clipboard.writeText(linkInsc(EV.cid)).then(()=>toast('Enlace copiado'));
+  ajustesMP($('#g-mp'));
+}
+async function ajustesMP(el){
+  const [m,ej]=await Promise.all([sb.rpc('mi_mp'),sb.rpc('cargo_servicio',{precio:+(EV.cfg?.costo||350)})]);
+  if(m.error){el.innerHTML='<p class="mute small">El pago en línea aún no está instalado.</p>';return}
+  const mp=m.data||{};const pr=+(EV.cfg?.costo||350),cg=+(ej.data||0);
+  const ejemplo=`<p class="small">Ejemplo con una inscripción de ${money(pr)}: el corredor paga ${money(pr)} + ${money(cg)} de cargo por servicio = <b>${money(pr+cg)}</b>. A ti te llegan los ${money(pr)} completos a tu cuenta de Mercado Pago.</p>`;
+  if(!mp.conectado){el.innerHTML=`<h3 style="margin-top:0">Cobrar en línea (tarjeta, OXXO, transferencia)</h3>
+    <p class="small">Conecta tu cuenta de Mercado Pago y tus corredores podrán pagar desde su pase. El dinero te llega directo a ti. El corredor paga aparte un cargo por servicio, así que a ti no se te descuenta nada.</p>${ejemplo}
+    <button class="btn p" type="button" id="mp-con">Conectar mi Mercado Pago</button> <span class="err" id="mp-err"></span>
+    <p class="small mute">Si no tienes cuenta, la puedes crear gratis en el mismo paso.</p>`;
+    const mc=el.querySelector('#mp-con');if(!mc)return;mc.onclick=async()=>{const b=mc;b.disabled=true;try{const s=await sb.auth.getSession();const d=await fnPost('mp-conectar',{},s.data.session?.access_token);location.href=d.url}catch(e){el.querySelector('#mp-err').textContent=e.message;b.disabled=false}};return}
+  const on=!!EV.cfg?.pago_linea;
+  el.innerHTML=`<h3 style="margin-top:0">Cobrar en línea <span class="rev verde">Mercado Pago conectado</span></h3>
+    ${EV.cfg?`<label class="chk" style="font-size:17px"><input type="checkbox" id="mp-on" ${on?'checked':''}><span><b>Aceptar pago en línea en esta carrera</b></span></label>`:'<p class="note">Guarda primero los ajustes de arriba.</p>'}
+    ${ejemplo}<p class="small mute">Los pagos en línea se marcan como pagados solos y el corredor recibe su número. Los ves en Inscritos con forma de pago "En línea".</p>
+    <button class="btn s sm" type="button" id="mp-des">Desconectar mi Mercado Pago</button>`;
+  const ck=el.querySelector('#mp-on');if(ck)ck.onchange=async()=>{const r=await sb.from('inscripcion_config').update({pago_linea:ck.checked}).eq('carrera_id',EV.cid).select().single();if(r.error){toast(r.error.message);ck.checked=!ck.checked;return}EV.cfg=r.data;toast(ck.checked?'Listo: tus corredores ya pueden pagar en línea':'Pago en línea apagado')};
+  el.querySelector('#mp-des').onclick=async()=>{if(!confirm('¿Desconectar tu cuenta de Mercado Pago? Se apaga el pago en línea en todas tus carreras.'))return;const r=await sb.rpc('mp_desconectar');if(r.error)return toast(r.error.message);if(EV.cfg)EV.cfg.pago_linea=false;toast('Mercado Pago desconectado');ajustesMP(el)};
 }
 
 const wrap=f=>async a=>{await O.ready;return f(a)};
 Object.assign(O.VIEWS,{inscribir:wrap(vInscribir),pase:wrap(vPase),evento:wrap(vEvento)});
 window.RM_INS={pintaFicha,reset:()=>{EV=null}};
+{const q=new URLSearchParams(location.search);const pa=q.get('pase'),mp=q.get('mp');
+ if(pa||mp){history.replaceState(null,'',location.pathname+location.hash);if(pa)location.hash='pase-'+pa;
+  if(mp)setTimeout(()=>toast(mp==='ok'?'Listo: tu Mercado Pago quedó conectado. Actívalo en los ajustes de cada carrera.':'No se pudo conectar Mercado Pago. Intenta de nuevo.'),600);
+  if(pa){setTimeout(()=>toast(q.get('status')==='approved'||q.get('collection_status')==='approved'?'¡Pago recibido! En unos segundos tu pase dice Pagado.':'Si ya pagaste, tu pase se actualiza solo en unos minutos.'),600);if(q.get('status')==='approved'||q.get('collection_status')==='approved')setTimeout(()=>{if(location.hash==='#pase-'+pa)vPase(pa)},6000)}}}
 }
 }

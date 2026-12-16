@@ -1,7 +1,17 @@
 // functions/_comun/mp.ts
 import { createClient } from "npm:@supabase/supabase-js@2";
 var URL_SB = Deno.env.get("SUPABASE_URL");
-var db = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+var llave = (() => {
+  const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (k) return k;
+  try {
+    const o = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+    return o.default || Object.values(o)[0];
+  } catch (_) {
+    return "";
+  }
+})();
+var db = createClient(URL_SB, llave, { auth: { persistSession: false } });
 var MP_ID = Deno.env.get("MP_CLIENT_ID") ?? "";
 var MP_SECRET = Deno.env.get("MP_CLIENT_SECRET") ?? "";
 var SITIO = Deno.env.get("RM_SITIO") ?? "https://ruedamexico.mx/";

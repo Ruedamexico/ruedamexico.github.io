@@ -123,6 +123,7 @@ async function orgSerial(el,cid,carNombre){
 }
 
 O.VIEWS.ranking=async a=>{await O.ready;return vRanking(a)};
-window.RM_SER={ranking,tablaRanking,deCarrera,orgSerial,cargaSerial,chipsCat,ptsDe};
+async function publicos(){const r=await sb.from('seriales_org').select('id,nombre,carreras,precio').order('id');return r.data||[]}
+window.RM_SER={publicos,ranking,tablaRanking,deCarrera,orgSerial,cargaSerial,chipsCat,ptsDe};
 }
 }

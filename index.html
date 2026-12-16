@@ -218,6 +218,7 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
 <section id="v-calendario" hidden>
   <div class="band"><div class="wrap">
     <div class="head"><div><h2>Calendario de carreras</h2><p class="count" id="cnt"></p></div></div>
+    <div class="chips" id="ctabs" style="margin:0 0 12px"><button class="chip on" data-m="c" type="button">Todas las carreras</button><button class="chip" data-m="s" type="button">Solo seriales</button></div>
     <div class="filters" role="search">
       <input id="fq" type="search" placeholder="Buscar carrera, ciudad u organizador" aria-label="Buscar">
       <select id="fd" aria-label="Disciplina"><option value="">Disciplina: todas</option></select>
@@ -354,12 +355,29 @@ function fillFilters(){
   try{const s=JSON.parse(localStorage.getItem('rm-filtros')||'{}');for(const k of ['fq','fd','fe','fm'])if(s[k]&&[...($('#'+k).options||[{value:s[k]}])].some(o=>o.value===s[k]))$('#'+k).value=s[k]}catch(e){}
 }
 
+let CMODO='c',SORG=null;
+function serialesCal(l){
+  const grupos=[];const ids=new Set(l.map(r=>r.ID));
+  for(const id of [...new Set(R.map(serId).filter(Boolean))]){const fs=R.filter(x=>serId(x)===id).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));if(!fs.some(x=>ids.has(x.ID)))continue;const S=SER[id]||{};
+    grupos.push({nom:serName(fs[0]),fs,edo:S['Estado']||fs[0]['Estado'],dis:fs[0]['Disciplina'],link:null,fuente:link(S['Fuente'])})}
+  for(const s of SORG||[]){const fs=R.filter(x=>(s.carreras||[]).map(n=>'O'+n).includes(x.ID)).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));if(!fs.some(x=>ids.has(x.ID)))continue;
+    grupos.push({nom:s.nombre,fs,edo:fs[0]['Estado'],dis:fs[0]['Disciplina'],link:'#ranking-'+s.id,precio:s.precio,ins:true})}
+  const prox=x=>(x.fs.find(f=>!isPast(f))||x.fs[0])['Fecha'];
+  grupos.sort((a,b)=>prox(a).localeCompare(prox(b)));
+  return grupos}
+function renderSeriales(l){
+  const g=serialesCal(l);$('#cnt').textContent=g.length===1?'1 serial':g.length+' seriales';
+  if(!g.length){$('#list').innerHTML='<p class="empty">No hay seriales con esos filtros.</p>';return}
+  $('#list').innerHTML='<div class="races">'+g.map(x=>{const prox=x.fs.filter(f=>!isPast(f));return `<div class="serial"><div class="serh"><span class="vbadge" style="background:#e8ddff;color:#4a2a99">Serial</span>${x.ins?' <span class="vbadge">Inscripción en línea</span>':''}<h3>${x.link?`<a href="${x.link}">${esc(x.nom)}</a>`:esc(x.nom)}</h3><div class="meta">${x.dis?`<span class="tag ${esc(x.dis)}">${esc(x.dis)}</span>`:''}<span>${esc(x.edo||'')}</span><span>${x.fs.length===1?'1 fecha':x.fs.length+' fechas'}${prox.length<x.fs.length?` · faltan ${prox.length}`:''}</span>${x.precio!=null?`<span><b>Todo el serial $${Number(x.precio).toLocaleString('es-MX')}</b></span>`:''}${x.fuente?`<a href="${esc(x.fuente.u)}" target="_blank" rel="noopener">${esc(x.fuente.t)}</a>`:''}</div></div>
+    <div class="serf">${x.fs.map(f=>{const d=pd(f['Fecha']);return `<div class="serr"${isPast(f)?' style="opacity:.55"':''}><a href="#carrera-${esc(f.ID)}" class="serd"><b>${d.getDate()} ${MES[d.getMonth()].slice(0,3)}</b><span>${esc(fechaName(f))}</span><small>${esc(f['Ciudad']||'')}</small></a><small class="mute">${isPast(f)?'Ya se corrió':(f['Ficha']==='Por confirmar'?'Por confirmar':'')}</small></div>`}).join('')}</div>
+    ${x.link?`<div><a class="btn p sm" href="${x.link}">Ver serial${x.precio!=null?' e inscribirme a todo':''}</a></div>`:''}</div>`}).join('')+'</div>'}
 function renderList(){
   const q=$('#fq').value.trim().toLowerCase(),d=$('#fd').value,e=$('#fe').value,m=$('#fm').value;
   try{localStorage.setItem('rm-filtros',JSON.stringify({fq:$('#fq').value,fd:d,fe:e,fm:m}))}catch(x){}
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   const qq=norm(q);
   const l=upcoming().filter(r=>(!d||r['Disciplina']===d)&&(!e||r['Estado']===e)&&(!m||r['Fecha'].startsWith(m))&&(!qq||norm([r['Carrera'],r['Ciudad'],r['Estado'],r['Organizador'],r['Serial']].join(' ')).includes(qq)));
+  if(CMODO==='s'){if(SORG===null&&window.RM_SER){SORG=[];RM_SER.publicos().then(x=>{SORG=x;if(CMODO==='s')renderList()})}return renderSeriales(l)}
   $('#cnt').textContent=l.length===1?'1 carrera':l.length+' carreras';
   if(!l.length){$('#list').innerHTML='<p class="empty">No hay carreras con esos filtros. Prueba con otro estado o mes.</p>';return}
   let out='',cur='';
@@ -458,6 +476,7 @@ function route(){
 }
 
 for(const id of ['fq','fd','fe','fm'])$('#'+id).addEventListener(id==='fq'?'input':'change',renderList);
+$('#ctabs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;CMODO=b.dataset.m;$('#ctabs').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));renderList()});
 for(const id of ['rq','rd','re'])$('#'+id).addEventListener(id==='rq'?'input':'change',renderResultados);
 window.addEventListener('hashchange',route);
 
@@ -478,7 +497,7 @@ route();
 </script>
 <script src="js/qrcode-2.0.4.js"></script>
 <script src="js/org.js?v=7"></script>
-<script src="js/serial.js?v=2"></script>
+<script src="js/serial.js?v=3"></script>
 <script src="js/insc.js?v=5"></script>
 <script src="js/cuenta.js?v=3"></script>
 <script src="js/demo.js?v=1"></script>

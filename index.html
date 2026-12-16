@@ -161,7 +161,7 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
 .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:50}
 .race.mine{cursor:default}
 .serial{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px}.serh h3{margin:6px 0 4px}.serh .meta a{color:var(--rosa-ink)}
-.serf{display:grid;gap:0}.serr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.serd{display:grid;grid-template-columns:5em minmax(0,1fr) auto;gap:10px;align-items:baseline;text-decoration:none;flex:1}.serd b{font:800 20px/1 "Barlow Condensed"}.serd small{color:var(--mute)}
+.sercol>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px}.sercol>summary::-webkit-details-marker{display:none}.sermas{font-weight:700;color:var(--rosa-ink);white-space:nowrap}.sermas::after{content:" ▾"}.sercol[open] .sermas::after{content:" ▴"}.sercol[open] .sermas{font-size:0}.sercol[open] .sermas::after{font-size:15px}.serf{display:grid;gap:0}.serr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.serd{display:grid;grid-template-columns:5em minmax(0,1fr) auto;gap:10px;align-items:baseline;text-decoration:none;flex:1}.serd b{font:800 20px/1 "Barlow Condensed"}.serd small{color:var(--mute)}
 @media(max-width:600px){.serd{grid-template-columns:4em minmax(0,1fr)}.serd small{grid-column:2}}
 .upl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.upb{cursor:pointer;justify-self:start}
 .atajo{background:var(--card);border-radius:16px;padding:18px;margin-bottom:20px;display:grid;gap:12px;border:2px dashed var(--rosa)}
@@ -356,28 +356,35 @@ function fillFilters(){
 }
 
 let CMODO='c',SORG=null;
-function serialesCal(l){
+function serialesCal(l,ok,m){
   const grupos=[];const ids=new Set(l.map(r=>r.ID));
-  for(const id of [...new Set(R.map(serId).filter(Boolean))]){const fs=R.filter(x=>serId(x)===id).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));if(!fs.some(x=>ids.has(x.ID)))continue;const S=SER[id]||{};
-    grupos.push({nom:serName(fs[0]),fs,edo:S['Estado']||fs[0]['Estado'],dis:fs[0]['Disciplina'],link:null,fuente:link(S['Fuente'])})}
+  for(const id of [...new Set(R.map(serId).filter(Boolean))]){const fs=R.filter(x=>serId(x)===id).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));const S=SER[id]||{};
+    const vivo=fs.some(x=>ids.has(x.ID));const fin=!fs.some(x=>!isPast(x));
+    if(!vivo&&!(fin&&!m&&fs.some(ok)))continue;
+    grupos.push({nom:serName(fs[0]),fs,edo:S['Estado']||fs[0]['Estado'],dis:fs[0]['Disciplina'],link:null,fuente:link(S['Fuente']),fin})}
   for(const s of SORG||[]){const fs=R.filter(x=>(s.carreras||[]).map(n=>'O'+n).includes(x.ID)).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));if(!fs.some(x=>ids.has(x.ID)))continue;
     grupos.push({nom:s.nombre,fs,edo:fs[0]['Estado'],dis:fs[0]['Disciplina'],link:'#ranking-'+s.id,precio:s.precio,ins:true})}
-  const prox=x=>(x.fs.find(f=>!isPast(f))||x.fs[0])['Fecha'];
-  grupos.sort((a,b)=>prox(a).localeCompare(prox(b)));
+  const prox=x=>(x.fs.find(f=>!isPast(f))||x.fs[x.fs.length-1])['Fecha'];
+  grupos.sort((a,b)=>(a.fin-b.fin)||(a.fin?prox(b).localeCompare(prox(a)):prox(a).localeCompare(prox(b))));
   return grupos}
-function renderSeriales(l){
-  const g=serialesCal(l);$('#cnt').textContent=g.length===1?'1 serial':g.length+' seriales';
-  if(!g.length){$('#list').innerHTML='<p class="empty">No hay seriales con esos filtros.</p>';return}
-  $('#list').innerHTML='<div class="races">'+g.map(x=>{const prox=x.fs.filter(f=>!isPast(f));return `<div class="serial"><div class="serh"><span class="vbadge" style="background:#e8ddff;color:#4a2a99">Serial</span>${x.ins?' <span class="vbadge">Inscripción en línea</span>':''}<h3>${x.link?`<a href="${x.link}">${esc(x.nom)}</a>`:esc(x.nom)}</h3><div class="meta">${x.dis?`<span class="tag ${esc(x.dis)}">${esc(x.dis)}</span>`:''}<span>${esc(x.edo||'')}</span><span>${x.fs.length===1?'1 fecha':x.fs.length+' fechas'}${prox.length<x.fs.length?` · faltan ${prox.length}`:''}</span>${x.precio!=null?`<span><b>Todo el serial $${Number(x.precio).toLocaleString('es-MX')}</b></span>`:''}${x.fuente?`<a href="${esc(x.fuente.u)}" target="_blank" rel="noopener">${esc(x.fuente.t)}</a>`:''}</div></div>
+function serCard(x){
+  const prox=x.fs.filter(f=>!isPast(f));const p0=prox[0];const d0=p0&&pd(p0['Fecha']);
+  const meta=`${x.dis?`<span class="tag ${esc(x.dis)}">${esc(x.dis)}</span>`:''}<span>${esc(x.edo||'')}</span><span>${x.fs.length===1?'1 fecha':x.fs.length+' fechas'}</span>${x.fin?'<span>Temporada terminada · próxima por anunciar</span>':`<span>Próxima: <b>${d0.getDate()} ${MES[d0.getMonth()].slice(0,3)}</b>${p0['Ciudad']?', '+esc(p0['Ciudad']):''}${prox.length<x.fs.length?` · faltan ${prox.length}`:''}</span>`}${x.precio!=null?`<span><b>Todo el serial $${Number(x.precio).toLocaleString('es-MX')}</b></span>`:''}`;
+  return `<details class="serial sercol"><summary><div class="serh"><span class="vbadge" style="background:#e8ddff;color:#4a2a99">Serial</span>${x.ins?' <span class="vbadge">Inscripción en línea</span>':''}<h3>${esc(x.nom)}</h3><div class="meta">${meta}</div></div><span class="sermas">Ver fechas</span></summary>
     <div class="serf">${x.fs.map(f=>{const d=pd(f['Fecha']);return `<div class="serr"${isPast(f)?' style="opacity:.55"':''}><a href="#carrera-${esc(f.ID)}" class="serd"><b>${d.getDate()} ${MES[d.getMonth()].slice(0,3)}</b><span>${esc(fechaName(f))}</span><small>${esc(f['Ciudad']||'')}</small></a><small class="mute">${isPast(f)?'Ya se corrió':(f['Ficha']==='Por confirmar'?'Por confirmar':'')}</small></div>`}).join('')}</div>
-    ${x.link?`<div><a class="btn p sm" href="${x.link}">Ver serial${x.precio!=null?' e inscribirme a todo':''}</a></div>`:''}</div>`}).join('')+'</div>'}
+    <div class="acts" style="margin:6px 0 0">${x.link?`<a class="btn p sm" href="${x.link}">Ver serial${x.precio!=null?' e inscribirme a todo':''}</a>`:''}${x.fin?'<a class="btn s sm" href="#resultados">Ver resultados</a>':''}${x.fuente?`<a class="btn s sm" href="${esc(x.fuente.u)}" target="_blank" rel="noopener">${esc(x.fuente.t)}</a>`:''}</div></details>`}
+function renderSeriales(l,ok,m){
+  const g=serialesCal(l,ok,m);const v=g.filter(x=>!x.fin),f=g.filter(x=>x.fin);
+  $('#cnt').textContent=(v.length===1?'1 serial con fechas próximas':v.length+' seriales con fechas próximas')+(f.length?` · ${f.length} con temporada terminada`:'');
+  if(!g.length){$('#list').innerHTML='<p class="empty">No hay seriales con esos filtros.</p>';return}
+  $('#list').innerHTML=`<p class="small mute" style="margin:0 0 8px">Toca un serial para ver sus fechas.</p><div class="races">${v.map(serCard).join('')}</div>${f.length?`<h3 class="month">Temporada terminada · próxima por anunciar</h3><div class="races">${f.map(serCard).join('')}</div>`:''}`}
 function renderList(){
   const q=$('#fq').value.trim().toLowerCase(),d=$('#fd').value,e=$('#fe').value,m=$('#fm').value;
   try{localStorage.setItem('rm-filtros',JSON.stringify({fq:$('#fq').value,fd:d,fe:e,fm:m}))}catch(x){}
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   const qq=norm(q);
   const l=upcoming().filter(r=>(!d||r['Disciplina']===d)&&(!e||r['Estado']===e)&&(!m||r['Fecha'].startsWith(m))&&(!qq||norm([r['Carrera'],r['Ciudad'],r['Estado'],r['Organizador'],r['Serial']].join(' ')).includes(qq)));
-  if(CMODO==='s'){if(SORG===null&&window.RM_SER){SORG=[];RM_SER.publicos().then(x=>{SORG=x;if(CMODO==='s')renderList()})}return renderSeriales(l)}
+  if(CMODO==='s'){if(SORG===null&&window.RM_SER){SORG=[];RM_SER.publicos().then(x=>{SORG=x;if(CMODO==='s')renderList()})}return renderSeriales(l,r=>(!d||r['Disciplina']===d)&&(!e||r['Estado']===e)&&(!qq||norm([r['Carrera'],r['Ciudad'],r['Estado'],r['Organizador'],r['Serial']].join(' ')).includes(qq)),m)}
   $('#cnt').textContent=l.length===1?'1 carrera':l.length+' carreras';
   if(!l.length){$('#list').innerHTML='<p class="empty">No hay carreras con esos filtros. Prueba con otro estado o mes.</p>';return}
   let out='',cur='';

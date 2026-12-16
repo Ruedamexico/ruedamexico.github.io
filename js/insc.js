@@ -53,7 +53,7 @@ async function pintaFicha(rid,root){
   if(r&&r.demo&&!root.querySelector('.demob')){const n=document.createElement('div');n.className='note demob';n.style.margin='0 0 14px';n.innerHTML='<b>Carrera de prueba.</b> Esta cuenta está probando Rueda México: la carrera no sale en el calendario.'+(r.datos&&r.datos.ejemplo?' Los datos son de ejemplo.':'');(root.querySelector('.fgrid')||root).before(n)}
   const rows=res.data||[];const sers=window.RM_SER?await RM_SER.deCarrera(cid):[];
   const host=root.querySelector('.fgrid>div');if(!host||location.hash!=='#carrera-'+rid)return;
-  const sl=sers.map(x=>`<a class="btn s sm" href="#ranking-${x.id}">Ranking del serial ${esc(x.nombre)}</a>`).join(' ');
+  const sl=sers.map(x=>`<a class="btn s sm" href="#ranking-${x.id}">Serial ${esc(x.nombre)}: fechas, ranking${x.precio!=null?" y paquete":""}</a>`).join(' ');
   if(rows.length){const s=document.createElement('section');s.className='fsec';s.id='f-ores';
     s.innerHTML=`<h2>Resultados</h2>${sl?`<p>${sl}</p>`:''}${tablaRes(rows)}`;host.prepend(s)}
   else if(sl){const s=document.createElement('section');s.className='fsec';s.innerHTML=`<p>Esta carrera es fecha de un serial. ${sl}</p>`;host.prepend(s)}
@@ -137,7 +137,7 @@ function tInscritos(el){
     <div class="scroll"><table class="tbl"><thead><tr><th>Núm.</th><th>Nombre</th><th>Categoría</th><th>Estado</th><th>Pago</th><th></th></tr></thead><tbody id="e-rows"></tbody></table></div>
     <p class="mute small">Las inscripciones en línea llegan solas a esta lista. Enlace para tus redes: <a href="${linkInsc(EV.cid)}" target="_blank" rel="noopener">${linkInsc(EV.cid)}</a></p>`;
   const rows=()=>{const q=norm(EV.q);const l=EV.ins.filter(x=>(!EV.cat||x.categoria===EV.cat)&&(!EV.est||x.estado===EV.est)&&(!q||norm([x.nombre,x.club,x.codigo,x.numero,x.telefono].join(' ')).includes(q)));
-    $('#e-rows').innerHTML=l.length?l.map(x=>`<tr><td><b>${x.numero??'—'}</b></td><td><b>${esc(x.nombre)}</b><br><small>${esc([x.club,x.telefono,x.talla&&'Talla '+x.talla].filter(Boolean).join(' · '))}${x.origen==='en_sitio'?' · en sitio':''}</small></td><td>${esc(x.categoria||'')}</td><td>${pill(x.estado)}${x.entregado?'<br><small>✓ número entregado</small>':''}</td><td>${x.estado==='pagada'?`${money(x.monto)}<br><small>${PAGO[x.forma_pago]||''}</small>`:''}</td><td class="n">${x.estado==='pendiente'?`<button class="btn p sm" data-cobrar="${x.id}">Cobrar</button> `:''}<button class="btn s sm" data-edit="${x.id}">Editar</button></td></tr>`).join(''):`<tr><td colspan="6" class="mute">${EV.ins.length?'Nadie coincide con la búsqueda.':'Aún no hay inscritos. Comparte tu enlace o inscribe en sitio.'}</td></tr>`;
+    $('#e-rows').innerHTML=l.length?l.map(x=>`<tr><td><b>${x.numero??'—'}</b></td><td><b>${esc(x.nombre)}</b><br><small>${esc([x.club,x.telefono,x.talla&&'Talla '+x.talla].filter(Boolean).join(' · '))}${x.origen==='en_sitio'?' · en sitio':''}${x.paquete?' · <b>paquete del serial</b>':''}</small></td><td>${esc(x.categoria||'')}</td><td>${pill(x.estado)}${x.entregado?'<br><small>✓ número entregado</small>':''}</td><td>${x.estado==='pagada'?`${money(x.monto)}<br><small>${PAGO[x.forma_pago]||''}</small>`:''}</td><td class="n">${x.estado==='pendiente'?`<button class="btn p sm" data-cobrar="${x.id}">Cobrar</button> `:''}<button class="btn s sm" data-edit="${x.id}">Editar</button></td></tr>`).join(''):`<tr><td colspan="6" class="mute">${EV.ins.length?'Nadie coincide con la búsqueda.':'Aún no hay inscritos. Comparte tu enlace o inscribe en sitio.'}</td></tr>`;
     el.querySelectorAll('[data-cobrar]').forEach(b=>b.onclick=()=>cobrar(byId(b.dataset.cobrar),false));
     el.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editar(byId(b.dataset.edit)))};
   rows();
@@ -149,9 +149,11 @@ function modal(html){const d=document.createElement('div');d.className='modal';d
 async function guardar(id,cambios){const r=id?await sb.from('inscripciones').update(cambios).eq('id',id).select().single():await sb.from('inscripciones').insert({carrera_id:EV.cid,...cambios}).select().single();
   if(r.error){toast(/numero/.test(r.error.message)?'Ese número ya lo tiene otro corredor.':r.error.message);return null}
   const i=EV.ins.findIndex(x=>x.id===r.data.id);if(i>=0)EV.ins[i]=r.data;else EV.ins.push(r.data);return r.data}
-function cobrar(x,entregar){
-  const def=x.monto??(RM.pd(EV.car.fecha)<=hoy()&&EV.cfg?.costo_sitio?EV.cfg.costo_sitio:EV.cfg?.costo);
-  const d=modal(`<h3>Cobrar a ${esc(x.nombre)}</h3><p class="mute">${esc(x.categoria||'')}</p><form class="form1"><div class="grid2">
+async function cobrar(x,entregar){
+  let her=[];if(x.paquete){const r=await sb.from('inscripciones').select('id,carrera_id,monto,estado').eq('paquete',x.paquete);her=(r.data||[]).filter(y=>y.id!==x.id&&y.estado==='pendiente')}
+  const def0=x.monto??(RM.pd(EV.car.fecha)<=hoy()&&EV.cfg?.costo_sitio?EV.cfg.costo_sitio:EV.cfg?.costo);
+  const def=her.length?Number(def0||0)+her.reduce((t,y)=>t+(+y.monto||0),0):def0;
+  const d=modal(`<h3>Cobrar a ${esc(x.nombre)}</h3><p class="mute">${esc(x.categoria||'')}</p>${her.length?`<p class="note">Se inscribió con <b>paquete del serial</b>: cobra el paquete completo. Se marcan pagadas sus ${her.length+1} fechas.</p>`:''}<form class="form1"><div class="grid2">
     <label class="field">Monto<input id="m-monto" type="number" min="0" step="any" value="${def??''}"></label>
     <label class="field">Forma de pago<select id="m-forma">${Object.entries(PAGO).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
     <label class="field">Número de competidor<input id="m-num" type="number" min="1" value="${x.numero??''}" placeholder="Siguiente libre"></label></div>
@@ -159,7 +161,9 @@ function cobrar(x,entregar){
     <div class="acts" style="margin:0"><button class="btn p">Cobrar</button><button class="btn s" type="button" data-x>Cancelar</button></div></form>`);
   d.querySelector('[data-x]').onclick=d.close;
   d.querySelector('form').onsubmit=async e=>{e.preventDefault();const num=d.querySelector('#m-num').value;const forma=d.querySelector('#m-forma').value;
-    const r=await guardar(x.id,{estado:'pagada',forma_pago:forma,monto:forma==='cortesia'?0:Number(d.querySelector('#m-monto').value||0),numero:num?+num:null,entregado:d.querySelector('#m-ent').checked||x.entregado});
+    const tot=forma==='cortesia'?0:Number(d.querySelector('#m-monto').value||0);const parte=her.length?Math.round(tot/(her.length+1)*100)/100:tot;
+    if(her.length){const u=await sb.from('inscripciones').update({estado:'pagada',forma_pago:forma,monto:parte}).in('id',her.map(y=>y.id));if(u.error){toast(u.error.message);return}}
+    const r=await guardar(x.id,{estado:'pagada',forma_pago:forma,monto:parte,numero:num?+num:null,entregado:d.querySelector('#m-ent').checked||x.entregado});
     if(r){d.close();toast(`Cobrado. Número ${r.numero}`);pinta()}};
 }
 function editar(x){

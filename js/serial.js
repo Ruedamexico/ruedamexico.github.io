@@ -7,6 +7,7 @@ const {esc,toast}=RM;const sb=O.sb;
 const $=s=>document.querySelector(s);
 const fecha=d=>{const x=RM.pd(d);return `${x.getDate()} de ${RM.MES[x.getMonth()]} de ${x.getFullYear()}`};
 const corta=d=>{const x=RM.pd(d);return `${x.getDate()} ${RM.MES[x.getMonth()].slice(0,3)}`};
+const money=n=>n==null||n===''||isNaN(n)?'—':'$'+Number(n).toLocaleString('es-MX',{maximumFractionDigits:2});
 const PTS=[30,26,23,21,19,17,15,13,11,9,7,5];
 
 if(!document.getElementById('rm-ser-css')){const st=document.createElement('style');st.id='rm-ser-css';st.textContent=`
@@ -60,13 +61,28 @@ function tablaRanking(R,yo){
     ${clubes.length?`<details style="margin-top:14px"><summary><b>Ranking por clubes</b></summary><div class="scroll"><table class="tbl"><thead><tr><th>Lugar</th><th>Club</th><th class="n">Corredores</th><th class="n">Puntos</th></tr></thead><tbody>${clubes.map((c,i)=>`<tr><td><b>${i+1}</b></td><td>${esc(c.club)}</td><td class="n">${c.n}</td><td class="n"><b>${c.total}</b></td></tr>`).join('')}</tbody></table></div></details>`:''}
     <p class="small mute">Puntos por lugar: ${(s.puntos||[]).map((p,i)=>`${i+1}º ${p}`).join(', ')}${s.puntos_resto?`; del ${(s.puntos||[]).length+1}º en adelante ${s.puntos_resto}`:''}.</p>`}
 
-/* Vista pública: #ranking-<id> */
+/* Página pública del serial: #ranking-<id> (fechas, inscripción a una o a todas, paquete, ranking). */
 async function vRanking(id){
   const v=$('#v-ranking');v.innerHTML='<div class="band"><div class="wrap"><p>Cargando…</p></div></div>';
   const s=await cargaSerial(+id);if(!s){v.innerHTML='<div class="band"><div class="wrap"><h2>No encontramos ese serial</h2><p><a href="#resultados">Ver resultados</a></div></div>';return}
-  const R=await ranking(s);
-  v.innerHTML=`<div class="band"><div class="wrap"><a class="back2" href="#resultados">← Resultados</a><h2 style="margin-bottom:2px">Ranking: ${esc(s.nombre)}</h2><p class="mute" style="margin-top:0">${R.fechas.length} fechas · ${R.corridas.size} corridas</p>
-    <div class="chips" style="margin-bottom:10px">${R.fechas.map((f,i)=>`<a class="chip" href="#carrera-O${f.id}">F${i+1} ${esc(f.carrera)}</a>`).join('')}</div>${tablaRanking(R)}</div></div>`}
+  const [R,est,cr]=await Promise.all([ranking(s),sb.rpc('serial_estado',{p_serial:s.id}),sb.from('carreras').select('id,datos,demo').in('id',(s.carreras||[]).map(Number))]);
+  const E=Object.fromEntries((est.data||[]).map(x=>[x.id,x]));const D=Object.fromEntries((cr.data||[]).map(x=>[x.id,x]));
+  const hoy0=new Date();hoy0.setHours(0,0,0,0);const futura=f=>RM.pd(f.fecha)>=hoy0;
+  const fs=R.fechas;const suma=fs.reduce((t,f)=>t+(+E[f.id]?.costo||0),0);
+  const paq=s.precio!=null&&fs.length>0&&fs.length===(s.carreras||[]).length&&fs.every(f=>futura(f)&&E[f.id]?.abierta);
+  const cats=fs.length?fs.map(f=>E[f.id]?.categorias||[]).reduce((a,b)=>a.filter(x=>b.includes(x))):[];
+  const card=(f,i)=>{const e=E[f.id]||{};const d=D[f.id]?.datos||{};const lugar=[d['Salida y meta'],d.Ciudad,d.Estado].filter(Boolean).join(', ');
+    const acc=futura(f)?(e.abierta?`<a class="btn p sm" href="#inscribir-O${f.id}">Inscribirme a esta fecha${e.costo?' · '+money(e.costo):''}</a>`:'<span class="tagn">Inscripción próximamente</span>'):(e.resultados?`<a class="btn s sm" href="#carrera-O${f.id}">Ver resultados</a>`:'<span class="tagn">Ya se corrió</span>');
+    return `<div class="race"><div class="date"><b>${RM.pd(f.fecha).getDate()}</b><span>${RM.MES[RM.pd(f.fecha).getMonth()].slice(0,3)}</span></div><div><h3><a href="#carrera-O${f.id}">F${i+1} · ${esc(f.carrera)}</a></h3><div class="meta">${esc(lugar)}</div></div><div class="acts" style="margin:0">${acc}</div></div>`};
+  const demo=(cr.data||[]).some(x=>x.demo);
+  v.innerHTML=`<div class="band"><div class="wrap"><a class="back2" href="#resultados">← Resultados</a>
+    ${demo?'<div class="note" style="margin:8px 0">Serial de prueba: no sale en el calendario de Rueda México.</div>':''}
+    <h2 style="margin-bottom:2px">${esc(s.nombre)}</h2><p class="mute" style="margin-top:0">${fs.length} fechas${R.corridas.size?` · ${R.corridas.size} corridas`:''}${s.min_fechas?` · para premiación hay que correr ${s.min_fechas}`:''}</p>
+    ${paq?`<div class="card" style="border:2px solid var(--rosa);margin:12px 0"><h3 style="margin-top:0">Inscríbete a todo el serial: ${money(s.precio)}</h3><p class="mute" style="margin:4px 0 10px">Las ${fs.length} fechas con un solo registro${suma>s.precio?`: por separado serían ${money(suma)}, <b>ahorras ${money(suma-s.precio)}</b>`:''}. Cada fecha te da su pase con QR para recoger tu número.</p><div id="sp-box"><button class="btn p" id="sp-go" type="button">Inscribirme a todo el serial</button></div></div>`:''}
+    <h3 class="h3s">Fechas</h3><div class="races">${fs.map(card).join('')||'<p class="empty">Sin fechas todavía.</p>'}</div>
+    <h3 class="h3s" style="margin-top:28px">Ranking</h3>${tablaRanking(R)}</div></div>`;
+  const go=$('#sp-go');if(go)go.onclick=()=>{if(!window.RM_CUENTA)return toast('Recarga la página');RM_CUENTA.inscribirConCuenta($('#sp-box'),{id:null,fecha:fs[0].fecha},{categorias:cats,costo:s.precio},{serial:{id:s.id,precio:+s.precio,n:fs.length,nombre:s.nombre},next:'ranking-'+s.id})};
+}
 
 /* Panel del organizador: pestaña "Serial y puntos" de una carrera. */
 async function orgSerial(el,cid,carNombre){
@@ -84,21 +100,22 @@ async function orgSerial(el,cid,carNombre){
   const s=mio[0];const R=await ranking(s);const link=`https://ruedamexico.mx/#ranking-${s.id}`;
   el.innerHTML=`${mio.length>1?`<p class="note">Esta carrera está en ${mio.length} seriales; te mostramos "${esc(s.nombre)}".</p>`:''}
     <h3 class="h3s">Ranking: ${esc(s.nombre)}</h3>
-    <div class="acts" style="margin:4px 0 10px"><a class="btn s sm" href="#ranking-${s.id}" target="_blank" rel="noopener">Ver como lo ve el público</a><button class="btn s sm" id="s-copy" type="button">Copiar enlace del ranking</button></div>
+    <div class="acts" style="margin:4px 0 10px"><a class="btn s sm" href="#ranking-${s.id}" target="_blank" rel="noopener">Ver la página del serial</a><button class="btn s sm" id="s-copy" type="button">Copiar enlace del serial</button></div>
     ${tablaRanking(R)}
     <details style="margin-top:18px" ${R.corridas.size?'':'open'}><summary><b>Ajustes del serial: fechas, puntos y mínimo de fechas</b></summary>
     <form id="fser" class="form1" style="margin-top:10px"><label class="field">Nombre del serial<input id="s-n" value="${esc(s.nombre)}" required></label>
       <div class="field"><b>Fechas del serial</b> <small class="mute">(tus carreras)</small>${car.map(c=>`<label class="chk"><input type="checkbox" data-c="${c.id}" ${(s.carreras||[]).map(Number).includes(c.id)?'checked':''}><span>${esc(c.carrera)} · ${fecha(c.fecha)}</span></label>`).join('')}</div>
       <div class="grid2"><label class="field full">Puntos por lugar (1º, 2º, 3º… separados por coma)<input id="s-p" value="${esc((s.puntos||[]).join(', '))}"></label>
         <label class="field">Puntos para quien termina después del último lugar de la tabla<input id="s-r" type="number" min="0" value="${s.puntos_resto||0}"></label>
-        <label class="field">Fechas mínimas para ser premiado (0 = sin mínimo)<input id="s-m" type="number" min="0" value="${s.min_fechas||0}"></label></div>
+        <label class="field">Fechas mínimas para ser premiado (0 = sin mínimo)<input id="s-m" type="number" min="0" value="${s.min_fechas||0}"></label>
+        <label class="field full">Precio por todo el serial (opcional)<input id="s-pr" type="number" min="0" step="any" value="${s.precio??''}" placeholder="Déjalo vacío si solo se inscriben fecha por fecha"><small class="mute">Si pones precio, en la página del serial sale "Inscríbete a todo el serial" mientras no haya pasado ninguna fecha y todas tengan la inscripción abierta. Al cobrar a alguien con paquete, se marcan pagadas todas sus fechas.</small></label></div>
       <p class="small mute">Cada lugar se cuenta dentro de su categoría. Si dos empatan en puntos, gana quien corrió más fechas y luego quien tuvo el mejor lugar.</p>
       <div class="acts"><button class="btn p">Guardar</button><button class="btn s" type="button" id="s-quita">Quitar esta carrera del serial</button><span class="err" id="s-err"></span></div></form></details>`;
   $('#s-copy').onclick=()=>navigator.clipboard.writeText(link).then(()=>toast('Enlace copiado'));
   $('#fser').onsubmit=async e=>{e.preventDefault();const pts=$('#s-p').value.split(/[,;\s]+/).map(x=>parseInt(x)).filter(x=>!isNaN(x)&&x>=0);
     if(!pts.length){$('#s-err').textContent='Pon al menos los puntos del 1er lugar.';return}
     const cars=[...el.querySelectorAll('[data-c]:checked')].map(x=>+x.dataset.c);if(!cars.length){$('#s-err').textContent='Marca al menos una fecha.';return}
-    const r=await sb.from('seriales_org').update({nombre:$('#s-n').value.trim()||s.nombre,carreras:cars,puntos:pts,puntos_resto:Math.max(0,parseInt($('#s-r').value)||0),min_fechas:Math.max(0,parseInt($('#s-m').value)||0),actualizado:new Date().toISOString()}).eq('id',s.id);
+    const r=await sb.from('seriales_org').update({nombre:$('#s-n').value.trim()||s.nombre,carreras:cars,puntos:pts,puntos_resto:Math.max(0,parseInt($('#s-r').value)||0),min_fechas:Math.max(0,parseInt($('#s-m').value)||0),precio:$('#s-pr').value===''?null:Math.max(0,Number($('#s-pr').value)),actualizado:new Date().toISOString()}).eq('id',s.id);
     if(r.error){$('#s-err').textContent=r.error.message;return}toast('Serial guardado');orgSerial(el,cid,carNombre)};
   $('#s-quita').onclick=async()=>{if(!window.confirm('¿Quitar esta carrera del serial? Sus resultados ya no sumarán puntos.'))return;
     const rest=(s.carreras||[]).map(Number).filter(x=>x!==cid);const r=rest.length?await sb.from('seriales_org').update({carreras:rest}).eq('id',s.id):await sb.from('seriales_org').delete().eq('id',s.id);

@@ -118,11 +118,11 @@ async function misResultados(ct,cs,res,U){
 }
 
 /* ---------- Inscripción con cuenta (la usa #inscribir-O<id>) ---------- */
-async function inscribirConCuenta(el,car,cfg){
+async function inscribirConCuenta(el,car,cfg,op){op=op||{};const SER=op.serial;const NX=op.next||('inscribir-O'+car.id);
   if(!O.user){el.innerHTML=`<div class="card"><h3>Entra para inscribirte</h3><p class="mute">Con tu cuenta, tus datos y los de tu familia se llenan solos en cada carrera, y guardas tus pases y resultados.</p><div class="acts" style="margin:0"><a class="btn p" href="#entrar" data-next>Entrar o crear mi cuenta</a></div></div>`;
-    el.querySelector('[data-next]').onclick=()=>sessionStorage.setItem('rm-next','inscribir-O'+car.id);return}
+    el.querySelector('[data-next]').onclick=()=>sessionStorage.setItem('rm-next',NX);return}
   const cs=await corredores(true);
-  if(!cs.some(x=>x.titular)){sessionStorage.setItem('rm-next','inscribir-O'+car.id);el.innerHTML=`<div class="card"><h3>Primero tus datos de corredor</h3><p class="mute">Solo la primera vez. Después te inscribes con un clic.</p><a class="btn p" href="#cuenta">Llenar mis datos</a></div>`;return}
+  if(!cs.some(x=>x.titular)){sessionStorage.setItem('rm-next',NX);el.innerHTML=`<div class="card"><h3>Primero tus datos de corredor</h3><p class="mute">Solo la primera vez. Después te inscribes con un clic.</p><a class="btn p" href="#cuenta">Llenar mis datos</a></div>`;return}
   const cats=cfg.categorias||[];const U=await urls(cs.map(x=>x.foto));
   const fila=x=>{const e=elig(cats,x,car.fecha);const sel=e.ok[0]||'';
     const opts=cats.length?(e.ok.length?cats.map(c=>e.ok.includes(c)?`<option ${c===sel?'selected':''}>${esc(c)}</option>`:`<option disabled>${esc(c)} (no corresponde)</option>`).join(''):''):'';
@@ -132,14 +132,15 @@ async function inscribirConCuenta(el,car,cfg){
     <label class="chk"><input type="checkbox" id="k-resp"><span>Acepto la carta responsiva por mí y por los menores que inscribo: participamos por voluntad propia, conocemos los riesgos del ciclismo, estamos en condiciones de salud para competir y usaremos casco.</span></label>
     <div class="acts"><button class="btn p" id="k-go" type="button">Inscribir</button><span id="k-tot" class="mute"></span><span class="err" id="k-err"></span></div>`;
   const marcados=()=>[...el.querySelectorAll('[data-p]:checked')].map(c=>c.dataset.p);
-  const tot=()=>{const n=marcados().length;$('#k-tot').textContent=n?`${n} ${n===1?'persona':'personas'} · total ${money((cfg.costo||0)*n)}`:'';$('#k-go').textContent=n>1?`Inscribir a ${n}`:'Inscribir'};
+  const tot=()=>{const n=marcados().length;$('#k-tot').textContent=n?`${n} ${n===1?'persona':'personas'} · total ${money((SER?SER.precio:(cfg.costo||0))*n)}${SER?` por las ${SER.n} fechas`:''}`:'';$('#k-go').textContent=SER?(n>1?`Inscribir a ${n} en todo el serial`:'Inscribirme a todo el serial'):(n>1?`Inscribir a ${n}`:'Inscribir')};
   el.querySelectorAll('[data-p]').forEach(c=>c.onchange=tot);tot();
   $('#k-go').onclick=async()=>{const err=$('#k-err');err.textContent='';const ids=marcados();if(!ids.length){err.textContent='Marca al menos a una persona.';return}
     if(!$('#k-resp').checked){err.textContent='Acepta la carta responsiva.';return}
     const p=ids.map(id=>({corredor_id:id,categoria:(el.querySelector(`[data-c="${id}"]`)?.value||'').trim()}));
     if(p.some(x=>!x.categoria)){err.textContent='Falta la categoría de alguien.';return}
-    $('#k-go').disabled=true;const r=await sb.rpc('inscribir_cuenta',{p_carrera:car.id,p});$('#k-go').disabled=false;
+    $('#k-go').disabled=true;const r=SER?await sb.rpc('inscribir_serial',{p_serial:SER.id,p}):await sb.rpc('inscribir_cuenta',{p_carrera:car.id,p});$('#k-go').disabled=false;
     if(r.error){err.textContent=r.error.message;return}
+    if(SER){el.innerHTML=`<div class="okbox"><b>¡Listo! Quedaron inscritos a las ${SER.n} fechas de ${esc(SER.nombre)}.</b> Cada fecha tiene su pase con QR para recoger el número.</div>${(r.data||[]).map(x=>`<h3 class="h3s">${esc(x.nombre)}</h3>${x.fechas.map(f=>`<div class="hit"><div style="flex:1"><b>${esc(f.carrera)}</b><div class="meta">${fecha(f.fecha)} · código ${esc(f.codigo)}</div></div><a class="btn p sm" href="#pase-${esc(f.codigo)}">Ver pase</a></div>`).join('')}`).join('')}<p><a href="#cuenta/inscripciones">Ver todas mis inscripciones</a></p>`;return}
     const l=r.data||[];if(l.length===1){location.hash='pase-'+l[0].codigo;return}
     el.innerHTML=`<div class="okbox"><b>¡Listo! Quedaron inscritos:</b></div>${l.map(x=>`<div class="hit"><div style="flex:1"><h3>${esc(x.nombre)}</h3><div class="meta">${x.nuevo?'Inscrito':'Ya estaba inscrito'} · código ${esc(x.codigo)}</div></div><a class="btn p sm" href="#pase-${esc(x.codigo)}">Ver pase</a></div>`).join('')}<p><a href="#cuenta/inscripciones">Ver todas mis inscripciones</a></p>`};
 }

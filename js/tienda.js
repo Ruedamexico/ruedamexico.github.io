@@ -39,7 +39,7 @@ if(!document.getElementById('tienda-css')){const st=document.createElement('styl
 .cats button:hover{box-shadow:inset 0 0 0 2px var(--rosa)}.cats button[aria-pressed=true]{background:var(--rosa);color:#fff}
 .cats svg{width:38px;height:38px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .cats small{display:block;font-weight:500;font-size:14px;opacity:.8}
-.tfil{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.tfil{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:10px;margin-bottom:8px}
 .tfil input,.tfil select{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
 .gal .main{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--card);border-radius:14px}
 .gal .mini{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding:3px}
@@ -63,7 +63,7 @@ if(!document.getElementById('tienda-css')){const st=document.createElement('styl
 .tcta{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card);border-radius:16px;padding:20px 22px}
 .tcta p{margin:4px 0 0;color:var(--mute)}
 @media(max-width:900px){.artg{grid-template-columns:minmax(0,1fr);grid-template-areas:"g" "s" "d";grid-template-rows:none}#tienda-inicio .arts{grid-template-columns:repeat(2,minmax(0,1fr))}.cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){.arts{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.art .pr{font-size:23px}.tfil{grid-template-columns:repeat(2,minmax(0,1fr))}.tfil input{grid-column:1/-1}.cats{grid-template-columns:none;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:39%;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin-right:-16px;padding:3px 16px 6px 0}.cats button{scroll-snap-align:start;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-height:88px;padding:10px 12px}.mio{grid-template-columns:72px minmax(0,1fr)}.mio>img,.mio>.sinf{width:72px;height:60px}.mio .acts{grid-column:1/-1}}
+@media(max-width:600px){.arts{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.art .pr{font-size:23px}.tfil{grid-template-columns:minmax(0,1fr)}.cats{grid-template-columns:none;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:39%;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin-right:-16px;padding:3px 16px 6px 0}.cats button{scroll-snap-align:start;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-height:88px;padding:10px 12px}.mio{grid-template-columns:72px minmax(0,1fr)}.mio>img,.mio>.sinf{width:72px;height:60px}.mio .acts{grid-column:1/-1}}
 `;document.head.append(st)}
 
 /* ---------- Alta: cuenta + CURP + identificación (comprador y vendedor) ---------- */
@@ -124,27 +124,26 @@ async function cargar(force){
   if(r.error)throw r.error;return LISTA=r.data||[];
 }
 const tarjeta=a=>`<a class="art" href="#articulo-${a.id}"><div class="ph">${foto(a.fotos[0])}${a.condicion==='Nuevo'?'<span class="sello">Nuevo</span>':''}</div><b class="pr">${pesos(a.precio)}</b><h3>${esc(a.titulo)}</h3><small>${esc(a.ciudad)}, ${esc(a.estado)}</small></a>`;
-const F={q:'',cat:'',est:'',ord:''};
+const F={q:'',cat:'',ord:''};
 const plano=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function filtrar(l){
   const ps=plano(F.q).split(/\s+/).filter(Boolean);
-  l=l.filter(a=>(!F.cat||a.categoria===F.cat)&&(!F.est||a.estado===F.est)&&ps.every(p=>plano([a.titulo,a.marca,a.categoria,a.disciplina,a.talla,a.rodada,a.descripcion,a.ciudad,a.estado].join(' ')).includes(p)));
+  l=l.filter(a=>(!F.cat||a.categoria===F.cat)&&ps.every(p=>plano([a.titulo,a.marca,a.categoria,a.disciplina,a.talla,a.rodada,a.descripcion,a.ciudad,a.estado].join(' ')).includes(p)));
   return F.ord==='menor'?l.sort((a,b)=>a.precio-b.precio):F.ord==='mayor'?l.sort((a,b)=>b.precio-a.precio):l;
 }
 async function vTienda(tab){
   if(tab==='mis')return vMis();
   const v=box('tienda','<p>Cargando…</p>');let l;
   try{l=await cargar(true)}catch(e){box('tienda','<h2>Tienda</h2><p class="empty">No pudimos abrir la tienda. Intenta de nuevo en un momento.</p>');return}
-  const ests=[...new Set(l.map(a=>a.estado))].sort((a,b)=>a.localeCompare(b,'es'));if(F.est&&!ests.includes(F.est))F.est='';
   v.innerHTML=`<div class="band"><div class="wrap"><div class="head"><div><h2>Tienda ciclista</h2><p class="mute">Bicis, componentes y equipo de otros ciclistas. Publicar es gratis y no cobramos comisión.</p></div>
     <div class="acts" style="margin:0"><a class="btn p" href="#vender">Vender algo</a>${O.user?'<a class="btn s" href="#tienda/mis">Mis anuncios</a>':''}</div></div>
-    ${l.length?`<div class="cats" id="tc" role="group" aria-label="Tipo de artículo">${CATS.map(c=>{const n=l.filter(a=>a.categoria===c).length;return `<button type="button" data-c="${esc(c)}" aria-pressed="${F.cat===c}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICO[c]}</svg><span>${esc(c)}<small>${n===1?'1 anuncio':n?n+' anuncios':''}</small></span></button>`}).join('')}</div><div class="tfil" role="search"><input id="tq" type="search" placeholder="Buscar marca, modelo, talla o ciudad" aria-label="Buscar en la tienda" value="${esc(F.q)}">
-      <select id="te" aria-label="Estado">${opts(ests,F.est,'Estado: todos')}</select>
+    ${l.length?`<div class="cats" id="tc" role="group" aria-label="Tipo de artículo">${CATS.map(c=>{const n=l.filter(a=>a.categoria===c).length;return `<button type="button" data-c="${esc(c)}" aria-pressed="${F.cat===c}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICO[c]}</svg><span>${esc(c)}<small>${n===1?'1 anuncio':n?n+' anuncios':''}</small></span></button>`}).join('')}</div><div class="tfil" role="search"><input id="tq" type="search" placeholder="Buscar marca, talla, ciudad o estado" aria-label="Buscar en la tienda" value="${esc(F.q)}">
+      
       <select id="to" aria-label="Ordenar">${[['','Más recientes'],['menor','Precio: menor'],['mayor','Precio: mayor']].map(([k,t])=>`<option value="${k}" ${F.ord===k?'selected':''}>${t}</option>`).join('')}</select></div>
       <p class="count" id="tn" role="status"></p><div id="tl"></div>`:`<div class="empty"><p><b>La tienda acaba de abrir.</b></p><p>Publica lo que ya no usas y sé el primer anuncio que vean los ciclistas que entran a buscar carreras.</p><p><a class="btn p" href="#vender">Publicar el primer artículo</a></p></div>`}</div></div>`;
   if(!l.length)return;
-  const pinta=()=>{const x=filtrar(l.slice());const ac=F.cat&&l.every(a=>a.categoria!==F.cat);$('#tn').innerHTML=`${x.length===1?'1 artículo':x.length+' artículos'}${F.cat?` en ${esc(F.cat)} · <button class="linkb" type="button" id="tx">Ver todo</button>`:''}`;const tx=$('#tx');if(tx)tx.onclick=()=>{cat('');$('#tq').focus()};$('#tl').innerHTML=x.length?`<div class="arts" style="margin-top:14px">${x.map(tarjeta).join('')}</div>`:`<p class="empty">${ac?'Todavía no hay anuncios aquí. <a href="#vender">Publica el primero</a>, es gratis.':'No hay artículos con esos filtros. Prueba con otro tipo de artículo o estado.'}</p>`};
-  for(const [id,k] of [['tq','q'],['te','est'],['to','ord']])$('#'+id).addEventListener(id==='tq'?'input':'change',e=>{F[k]=e.target.value;pinta()});
+  const pinta=()=>{const x=filtrar(l.slice());const ac=F.cat&&l.every(a=>a.categoria!==F.cat);$('#tn').innerHTML=`${x.length===1?'1 artículo':x.length+' artículos'}${F.cat?` en ${esc(F.cat)} · <button class="linkb" type="button" id="tx">Ver todo</button>`:''}`;const tx=$('#tx');if(tx)tx.onclick=()=>{cat('');$('#tq').focus()};$('#tl').innerHTML=x.length?`<div class="arts" style="margin-top:14px">${x.map(tarjeta).join('')}</div>`:`<p class="empty">${ac?'Todavía no hay anuncios aquí. <a href="#vender">Publica el primero</a>, es gratis.':'No hay artículos con esos filtros. Prueba con otra búsqueda o con otro tipo de artículo.'}</p>`};
+  for(const [id,k] of [['tq','q'],['to','ord']])$('#'+id).addEventListener(id==='tq'?'input':'change',e=>{F[k]=e.target.value;pinta()});
   const cat=c=>{F.cat=c;$('#tc').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));pinta()};
   $('#tc').querySelectorAll('button').forEach(b=>b.onclick=()=>cat(F.cat===b.dataset.c?'':b.dataset.c));
   pinta();

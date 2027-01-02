@@ -349,3 +349,7 @@ grant execute on function public.articulo_vendedor(bigint) to anon, authenticate
 drop policy if exists "archivos_ver_propios" on storage.objects;
 create policy "archivos_ver_propios" on storage.objects for select to authenticated
 using (bucket_id = 'archivos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Comprobación: debe salir "Tienda lista".
+select case when to_regclass('public.articulos') is not null and to_regclass('public.identidades') is not null
+  and exists (select 1 from storage.buckets where id = 'identidades' and not public) then 'Tienda lista' else 'Falta algo' end as resultado;

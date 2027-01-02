@@ -177,16 +177,16 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
 <body>
 <nav class="top"><div class="wrap">
   <a class="logo" href="#inicio" aria-label="Rueda México, inicio"><svg viewBox="0 0 100 100" aria-hidden="true"><polyline points="10,80 26,44 40,64 58,22 74,56 88,56" fill="none" stroke="#e6007e" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><circle cx="10" cy="80" r="6" fill="#fff"/><circle cx="88" cy="56" r="9" fill="#ffc21a"/></svg><span>RUEDA <b>MÉXICO</b></span></a>
-  <div class="links"><a href="#inicio" data-v="inicio">Inicio</a><a href="#tienda" data-v="tienda">Tienda</a><a href="#calendario" data-v="calendario">Calendario</a><a href="#resultados" data-v="resultados">Resultados</a><a href="#organizadores" data-v="organizadores">Organizadores</a><a href="#panel" data-v="panel" id="nav-panel" hidden>Mi panel</a><a href="#entrar" data-v="entrar" id="nav-org">Entrar</a><a href="#admin" data-v="admin" id="nav-admin" hidden>Admin</a></div>
+  <div class="links"><a href="#inicio" data-v="inicio">Inicio</a><a href="#calendario" data-v="calendario">Calendario</a><a href="#tienda" data-v="tienda">Tienda</a><a href="#resultados" data-v="resultados">Resultados</a><a href="#organizadores" data-v="organizadores">Organizadores</a><a href="#panel" data-v="panel" id="nav-panel" hidden>Mi panel</a><a href="#entrar" data-v="entrar" id="nav-org">Entrar</a><a href="#admin" data-v="admin" id="nav-admin" hidden>Admin</a></div>
 </div></nav>
 
 <main>
 <section id="v-inicio">
   <div class="band hero"><div class="wrap">
     <div class="txt">
-      <h1>Compra, vende y encuentra tu próxima carrera</h1>
-      <p class="lead">Bicis y equipo de otros ciclistas, y todas las carreras de México con su fecha, sede, costo y convocatoria. Una sola cuenta para todo.</p>
-      <div class="acts"><a class="btn p" href="#tienda">Ver la tienda</a><a class="btn s" href="#calendario">Buscar carreras</a></div>
+      <h1>Todas las carreras de ciclismo de México, en un solo lugar</h1>
+      <p class="lead">Ruta, MTB, gravel y más. Encuentra la fecha, la sede, el costo y el contacto del organizador sin buscar en veinte grupos.</p>
+      <div class="acts"><a class="btn p" href="#calendario">Buscar carreras</a><a class="btn s" href="#organizadores">Soy organizador</a></div>
       <div class="stats"><div><b id="sN">–</b>próximas carreras</div><div id="sRw" hidden><b id="sR">–</b>con resultados</div><div><b id="sE">–</b>estados</div><div><b>$0</b>para publicar</div></div>
     </div>
     <div class="fig"><svg viewBox="0 0 700 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -205,11 +205,11 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
       <path d="M0 330 L0 300 Q350 270 700 300 V330Z" fill="#121216" opacity=".7"/>
     </svg></div>
   </div></div>
-  <div class="band" id="tiendab" hidden style="padding-bottom:0"><div class="wrap" id="tienda-inicio"></div></div>
   <div class="band"><div class="wrap">
     <div class="head"><h2>Próximas carreras</h2><a class="btn s" href="#calendario">Ver calendario completo</a></div>
     <div class="races" id="next"><p class="empty">Cargando carreras…</p></div>
   </div></div>
+  <div class="band" id="tiendab" hidden style="padding-top:0"><div class="wrap" id="tienda-inicio"></div></div>
   <div class="band" id="recentb" hidden style="padding-top:0"><div class="wrap">
     <div class="head"><h2>Resultados recientes</h2><a class="btn s" href="#resultados">Ver todas las carreras corridas</a></div>
     <div class="races" id="recent"></div>

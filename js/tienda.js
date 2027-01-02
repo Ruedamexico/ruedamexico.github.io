@@ -1,4 +1,5 @@
-/* Rueda México: tienda (compra y venta entre ciclistas). Ver es público; vender y contactar piden cuenta. */
+/* Rueda México: tienda (compra y venta entre ciclistas). Ver es público; vender y contactar
+   piden cuenta con CURP e identificación oficial revisada por un admin. */
 {
 const RM=window.RM,O=window.RM_ORG;
 if(RM&&O&&O.sb){
@@ -50,11 +51,63 @@ if(!document.getElementById('tienda-css')){const st=document.createElement('styl
 .mio>img,.mio>.sinf{width:96px;height:76px;object-fit:cover;border-radius:10px;background:var(--card)}
 .mio h3{font-size:20px;margin-bottom:4px}.mio .acts{margin:0}
 .chkl{display:flex;gap:10px;align-items:flex-start;font-weight:400}.chkl input{margin-top:3px;width:20px;height:20px;flex:none}
+.alta h3{margin:0 0 6px}.alta p{margin:0 0 14px}.pasos{display:flex;gap:6px;list-style:none;margin:0 0 16px;padding:0;font-size:13px;font-weight:600;color:var(--mute)}.pasos li{flex:1;border-top:4px solid var(--line);padding-top:6px}.pasos .ya{border-color:#0f7a4a}.pasos .va{border-color:var(--rosa);color:var(--ink)}
+.rid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--line)}.rid img{width:100%;border-radius:10px;display:block;background:var(--card)}@media(max-width:600px){.rid{grid-template-columns:minmax(0,1fr)}}
 .tcta{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card);border-radius:16px;padding:20px 22px}
 .tcta p{margin:4px 0 0;color:var(--mute)}
 @media(max-width:900px){.artg{grid-template-columns:minmax(0,1fr);grid-template-areas:"g" "s" "d";grid-template-rows:none}#tienda-inicio .arts{grid-template-columns:repeat(2,minmax(0,1fr))}.tfil{grid-template-columns:repeat(3,minmax(0,1fr))}.tfil input{grid-column:1/-1}}
 @media(max-width:600px){.arts{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.art .pr{font-size:23px}.tfil{grid-template-columns:repeat(2,minmax(0,1fr))}.mio{grid-template-columns:72px minmax(0,1fr)}.mio>img,.mio>.sinf{width:72px;height:60px}.mio .acts{grid-column:1/-1}}
 `;document.head.append(st)}
+
+/* ---------- Alta: cuenta + CURP + identificación (comprador y vendedor) ---------- */
+/* Regresa null si la cuenta está lista; si no, el paso que sigue. 'next' es a dónde volver al terminar. */
+async function paso(next){
+  if(!O.user){return{f:'cuenta',html:altaHTML(1,'Crea tu cuenta gratis','Comprar y vender pide una cuenta con tu CURP y tu identificación, para que los dos lados sepan que hay una persona real.','#entrar','Entrar o crear mi cuenta'),guarda:next}}
+  const r=await sb.rpc('mi_identidad');if(r.error)return{f:'error',html:'<p class="empty">No pudimos revisar tu cuenta. Intenta de nuevo en un momento.</p>'};
+  const f=r.data.falta;if(!f)return null;
+  if(f==='edad')return{f,html:'<div class="alta"><h3>La tienda es para mayores de edad</h3><p>Pídele a tu papá, mamá o tutor que lo haga desde su cuenta.</p></div>'};
+  if(f==='perfil')return{f,html:altaHTML(2,'Llena tus datos con tu CURP','Solo la primera vez. Los mismos datos te sirven para inscribirte a las carreras.','#cuenta','Llenar mis datos'),guarda:next};
+  if(f==='curp')return{f,html:altaHTML(2,'Corrige tu CURP','El CURP que tienes en Mis datos no es válido.','#cuenta','Ir a Mis datos')};
+  if(f==='pendiente')return{f,html:'<div class="alta"><h3>Estamos revisando tu identificación</h3><p>Una persona de Rueda México la revisa. Vuelve a entrar más tarde: cuando quede aprobada ya podrás comprar y vender.</p></div>'};
+  return{f,html:altaHTML(3,f==='rechazada'?'Manda otra vez tu identificación':'Sube tu identificación',f==='rechazada'?`No la pudimos aprobar${r.data.nota?': '+esc(r.data.nota):''}.`:'INE, pasaporte o licencia. Solo la ve quien la revisa y la borramos al terminar.','#identidad','Subir identificación'),guardaId:next};
+}
+const altaHTML=(n,t,x,h,b)=>`<div class="alta"><ol class="pasos" aria-label="Paso ${n} de 3">${['Cuenta','Datos y CURP','Identificación'].map((l,i)=>`<li class="${i+1<n?'ya':i+1===n?'va':''}"${i+1===n?' aria-current="step"':''}>${l}</li>`).join('')}</ol><h3>${t}</h3><p>${x}</p><a class="btn p" href="${h}">${b}</a></div>`;
+const recuerda=q=>{if(q.guarda)sessionStorage.setItem('rm-next',q.guarda);if(q.guardaId)sessionStorage.setItem('rm-id-next',q.guardaId)};
+async function vIdentidad(){
+  if(!O.user){sessionStorage.setItem('rm-next','identidad');location.hash='entrar';return}
+  box('identidad','<p>Cargando…</p>');const q=await paso('identidad');
+  if(!q){const nx=sessionStorage.getItem('rm-id-next')||'tienda';box('identidad',`<div class="auth"><h2>Tu identidad ya está aprobada</h2><p>Ya puedes comprar y vender.</p><a class="btn p" href="#${esc(nx)}">Continuar</a></div>`);return}
+  if(!['identidad','rechazada'].includes(q.f)){recuerda(q);box('identidad',`<div class="auth">${q.html}</div>`);return}
+  const d=(await sb.rpc('mi_identidad')).data||{};
+  const v=box('identidad',`<div class="auth"><h2>Sube tu identificación</h2>${q.f==='rechazada'?`<p class="note" style="margin:12px 0">No la pudimos aprobar${d.nota?': '+esc(d.nota):''}. Manda otra foto.</p>`:''}
+    <p>Necesitamos el frente de tu INE, pasaporte o licencia. Tiene que coincidir con tus datos: <b>${esc(d.nombre||'')}</b>.</p>
+    <form id="fid" class="form1"><div class="field"><label class="btn s upb" style="justify-self:start">Tomar o elegir foto<input type="file" id="idf" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label><div id="idp"></div></div>
+      <ul class="rules"><li>Que se lean tu nombre, tu CURP y se vea tu foto.</li><li>Si quieres, tapa tu domicilio. No lo necesitamos.</li><li>La ve solo quien la revisa. La borramos al terminar y guardamos nada más el resultado.</li></ul>
+      <label class="chkl"><input type="checkbox" id="ida" required><span>Acepto que Rueda México use mi CURP y mi identificación para comprobar mi identidad, como dice el <a href="#privacidad" target="_blank">aviso de privacidad</a>.</span></label>
+      <button class="btn p" id="idgo">Enviar a revisión</button><span class="err" id="ide" role="alert"></span></form></div>`);
+  let blob=null;
+  $('#idf').onchange=async()=>{const f=$('#idf').files[0];if(!f)return;$('#ide').textContent='';try{blob=await reducir(f);const u=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(blob)});$('#idp').innerHTML=`<img src="${u}" alt="Foto elegida" style="display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:10px">`}catch(e){blob=null;$('#ide').textContent=e.message}};
+  $('#fid').onsubmit=async e=>{e.preventDefault();const er=$('#ide');er.textContent='';if(!blob){er.textContent='Elige la foto de tu identificación.';return}
+    $('#idgo').disabled=true;const path=`${O.user.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+    const u=await sb.storage.from('identidades').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+    const x=u.error?u:await sb.rpc('enviar_identidad',{p_archivo:path,p_acepta:$('#ida').checked});
+    if(x.error){if(!u.error)sb.storage.from('identidades').remove([path]).catch(()=>{});$('#idgo').disabled=false;er.textContent=x.error.message;return}
+    v.innerHTML=`<div class="band"><div class="wrap"><div class="auth"><h2>Recibimos tu identificación</h2><p>Una persona la va a revisar. Vuelve a entrar más tarde: cuando quede aprobada ya podrás comprar y vender.</p><p>Mientras, ve las <a href="#tienda">bicis y equipo en venta</a> o las <a href="#calendario">próximas carreras</a>.</p></div></div></div>`;window.scrollTo(0,0)};
+}
+
+/* ---------- Aviso de privacidad ---------- */
+function vPrivacidad(){
+  const R=(window.RM_CFG||{}).responsable||{};const f=(x,t)=>x?esc(x):`<mark>[falta: ${t}]</mark>`;
+  const S=(t,b)=>`<section class="fsec"><h3>${t}</h3>${b}</section>`;
+  box('privacidad',`<div style="max-width:760px"><h2>Aviso de privacidad</h2><p class="mute">Última actualización: 2 de enero de 2027.</p>
+  ${S('Quién cuida tus datos',`<p><b>${f(R.nombre,'nombre del responsable')}</b> es responsable de los datos que nos das en ruedamexico.mx. Domicilio: ${f(R.domicilio,'domicilio')}. Contacto: ${f(R.correo,'correo')}.</p>`)}
+  ${S('Qué datos usamos','<p>Correo, nombre, CURP (de ahí salen tu fecha de nacimiento y sexo), teléfono, ciudad y estado. Si los llenas: club, talla, foto y contacto de emergencia, y los datos de los familiares que agregues. Para comprar o vender en la tienda, también una foto de tu identificación oficial. No te pedimos datos sensibles: si tu identificación muestra alguno, tápalo.</p>')}
+  ${S('Para qué los usamos','<ul class="rules"><li>Crear tu cuenta e inscribirte a las carreras que elijas.</li><li>Comprobar tu identidad y tu edad antes de que compres o vendas.</li><li>Poner en contacto a comprador y vendedor.</li><li>Atender reportes, fraudes o artículos robados.</li></ul><p>No los usamos para publicidad ni los vendemos.</p>')}
+  ${S('Quién más los ve','<ul class="rules"><li>El organizador de una carrera recibe los datos de tu inscripción.</li><li>Quien tenga cuenta aprobada y toque "Contactar" en tu anuncio ve tu WhatsApp.</li><li>En tus anuncios salen tu nombre con la inicial del apellido, tu club, tu ciudad y las carreras que has corrido.</li><li>Las autoridades, si lo piden conforme a la ley.</li></ul><p>La información se guarda con Supabase, nuestro proveedor de base de datos. Si pagas en línea, Mercado Pago procesa el pago con su propio aviso.</p>')}
+  ${S('Tu identificación','<p>La foto se guarda en un espacio privado que solo puede abrir quien la revisa. Se borra al terminar la revisión. Conservamos tu nombre, tu CURP, la fecha y si quedó aprobada, mientras tengas cuenta y el tiempo que la ley pida después.</p>')}
+  ${S('Tus derechos',`<p>Puedes pedir ver, corregir o borrar tus datos, oponerte a que los usemos o retirar tu consentimiento. Escríbenos a ${f(R.correo,'correo')} con tu nombre y lo que necesitas. Te contestamos en un máximo de 20 días y, si procede, lo hacemos en los 15 días siguientes. Si no quedas conforme, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno.</p>`)}
+  ${S('Cambios a este aviso','<p>Si cambia, lo publicamos en esta misma página con su fecha.</p>')}</div>`);
+}
 
 /* ---------- Lista ---------- */
 let LISTA=null;
@@ -117,19 +170,18 @@ async function vArticulo(id){
     <aside class="side"><div><h2 style="font-size:28px;overflow-wrap:anywhere">${esc(a.titulo)}</h2><p class="mute">${esc(a.ciudad)}, ${esc(a.estado)} · publicado ${hace(a.renovado)}</p></div>
       <div><span class="artp">${pesos(a.precio)}</span>${a.negociable?' <span class="mute">a tratar</span>':''}</div>
       <div id="ac">${a.situacion==='vendido'?'<p class="sold">Ya se vendió</p>':mio?`<a class="btn p" href="#tienda/mis">Administrar mi anuncio</a>`:disp?'<button class="btn p" id="ab" type="button">Contactar por WhatsApp</button>':'<p class="sold">Ya no está disponible</p>'}</div><span class="err" id="ae" role="alert"></span>
-      ${w.nombre?`<div class="facts"><span>Vende</span><b>${esc(w.nombre)}</b>${w.club?`<span>Club</span><b>${esc(w.club)}</b>`:''}<span>Cuenta</span><b>Registrada con CURP</b>${w.vendidos?`<span>Ventas</span><b>${w.vendidos}</b>`:''}${(w.carreras||[]).length?`<span>Ha corrido</span><b>${w.carreras.map(k=>`<a href="#carrera-O${k.id}">${esc(k.carrera)}</a>`).join('<br>')}</b>`:''}</div>`:''}
+      ${w.nombre?`<div class="facts"><span>Vende</span><b>${esc(w.nombre)}</b>${w.club?`<span>Club</span><b>${esc(w.club)}</b>`:''}<span>Identidad</span><b>${w.revisada?'Identificación revisada':'Sin revisar'}</b>${w.vendidos?`<span>Ventas</span><b>${w.vendidos}</b>`:''}${(w.carreras||[]).length?`<span>Ha corrido</span><b>${w.carreras.map(k=>`<a href="#carrera-O${k.id}">${esc(k.carrera)}</a>`).join('<br>')}</b>`:''}</div>`:''}
       <div class="follow"><a class="btn s sm" href="${esc(waShare(a))}" target="_blank" rel="noopener">Compartir por WhatsApp</a><button class="btn s sm" id="acp" type="button">Copiar enlace</button>${mio||!disp?'':'<button class="linkb small" id="arep" type="button">Reportar este anuncio</button>'}</div>
     </aside></div>`);
   v.querySelectorAll('.mini button').forEach(b=>b.onclick=()=>{$('#gm').src=a.fotos[+b.dataset.i];v.querySelectorAll('.mini button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   $('#acp').onclick=()=>copiar(enlace(a.id),'Enlace copiado');
-  const pedirCuenta=()=>{sessionStorage.setItem('rm-next','articulo-'+a.id);$('#ac').innerHTML='<p style="margin-top:0"><b>Entra para contactar al vendedor.</b> Es gratis y así evitamos que junten teléfonos.</p><a class="btn p" href="#entrar">Entrar o crear mi cuenta</a>'};
+  const pide=q=>{recuerda(q);$('#ac').innerHTML=q.html;const l=$('#ac a');if(l)l.focus()};
   const ab=$('#ab');if(ab)ab.onclick=async()=>{
-    if(!O.user)return pedirCuenta();
-    ab.disabled=true;$('#ae').textContent='';const r=await sb.rpc('articulo_contacto',{p_id:a.id});ab.disabled=false;
+    ab.disabled=true;$('#ae').textContent='';const q=await paso('articulo-'+a.id);if(q)return pide(q);const r=await sb.rpc('articulo_contacto',{p_id:a.id});ab.disabled=false;
     if(r.error){$('#ae').textContent=r.error.message;return}
     const t=`Hola, vi tu anuncio "${a.titulo}" en Rueda México. ¿Sigue disponible? ${enlace(a.id)}`;
     $('#ac').innerHTML=`<p style="margin-top:0">WhatsApp de ${esc(w.nombre||'el vendedor')}: <b>${esc(r.data)}</b></p><a class="btn p" href="https://wa.me/52${esc(r.data)}?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Abrir WhatsApp</a>`;$('#ac a').focus()};
-  const ar=$('#arep');if(ar)ar.onclick=()=>O.user?reportar(a):pedirCuenta();
+  const ar=$('#arep');if(ar)ar.onclick=async()=>{if(O.user)return reportar(a);pide(await paso('articulo-'+a.id))};
 }
 function dialogo(html){
   const ant=document.activeElement,d=document.createElement('div');d.className='modal';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
@@ -157,13 +209,8 @@ async function subirFoto(file){
 const borrarFotos=us=>{const ps=us.map(u=>(u.split('/object/public/archivos/')[1]||'')).filter(p=>p.startsWith(O.user.id+'/'));return ps.length?sb.storage.from('archivos').remove(ps).catch(()=>{}):null};
 async function vVender(id){
   const yo='vender'+(id?'-'+id:'');
-  if(!O.user){sessionStorage.setItem('rm-next',yo);
-    box('vender',`<div class="auth"><h2>Vende lo que ya no usas</h2><p>Publicar es gratis y no cobramos comisión. El comprador te escribe directo a tu WhatsApp.</p><ol class="steps" style="color:var(--ink);margin:18px 0"><li style="background:var(--card)">Crea tu cuenta con tu correo.</li><li style="background:var(--card)">Llena tus datos una sola vez. Pedimos tu CURP para que haya una persona real detrás de cada anuncio. No se publica.</li><li style="background:var(--card)">Sube tus fotos, pon el precio y listo.</li></ol><a class="btn p" href="#entrar">Entrar o crear mi cuenta</a></div>`);return}
-  box('vender','<p>Cargando…</p>');
-  const vf=await sb.rpc('vender_falta');
-  if(vf.error){box('vender','<h2>Vender</h2><p class="empty">No pudimos abrir la tienda. Intenta de nuevo en un momento.</p>');return}
-  if(vf.data==='edad'){box('vender','<h2>Para vender hay que ser mayor de edad</h2><p>Pídele a tu papá, mamá o tutor que publique el anuncio desde su cuenta.</p><p><a class="btn p" href="#tienda">Ver la tienda</a></p>');return}
-  if(vf.data){sessionStorage.setItem('rm-next',yo);box('vender',`<div class="auth"><h2>Primero tus datos</h2><p>Solo la primera vez. ${vf.data==='curp'?'Tu CURP no pasó la revisión: corrígelo en Mis datos.':'Con tu CURP confirmamos que hay una persona real detrás del anuncio. No se publica.'}</p><a class="btn p" href="#cuenta">Llenar mis datos</a></div>`);return}
+  box('vender','<p>Cargando…</p>');const q=await paso(yo);
+  if(q){if(location.hash!=='#'+yo)return;recuerda(q);box('vender',`<div class="auth"><h2>Vende lo que ya no usas</h2><p style="margin-bottom:20px">Publicar es gratis y no cobramos comisión. El comprador te escribe directo a tu WhatsApp.</p>${q.html}</div>`);return}
   let a=null,priv={};
   if(id){const [x,p]=await Promise.all([sb.from('articulos').select(COLS).eq('id',id).eq('owner',O.user.id).maybeSingle(),sb.from('articulos_privado').select('whatsapp,serie').eq('articulo_id',id).maybeSingle()]);a=x.data;priv=p.data||{};if(!a){box('vender','<h2>No encontramos ese anuncio</h2><p><a href="#tienda/mis">Ver mis anuncios</a></p>');return}}
   const cu=(await sb.from('corredores').select('telefono,ciudad,estado').eq('cuenta',O.user.id).eq('titular',true).limit(1).maybeSingle()).data||{};
@@ -189,7 +236,7 @@ async function vVender(id){
       <label class="field">Ciudad *<input name="ciudad" required minlength="2" maxlength="80" value="${esc(d.ciudad||'')}"></label>
       <label class="field full">¿Vas a una carrera? Puedes entregarlo ahí<select name="carrera_ref"></select></label>
       <label class="chkl full"><input type="checkbox" name="envio" ${d.envio?'checked':''}><span>También puedo mandarlo por paquetería</span></label></div></fieldset>
-    <fieldset><legend>Tu contacto</legend><label class="field">WhatsApp (10 dígitos) *<input name="whatsapp" type="tel" inputmode="numeric" required value="${esc(priv.whatsapp||cu.telefono||'')}"><span class="small mute">Solo lo ven personas con cuenta que tocan "Contactar". En el anuncio salen tu nombre con la inicial del apellido, tu club y las carreras que has corrido.</span></label></fieldset>
+    <fieldset><legend>Tu contacto</legend><label class="field">WhatsApp (10 dígitos) *<input name="whatsapp" type="tel" inputmode="numeric" required value="${esc(priv.whatsapp||cu.telefono||'')}"><span class="small mute">Solo lo ven personas con identificación aprobada que tocan "Contactar". En el anuncio salen tu nombre con la inicial del apellido, tu club y las carreras que has corrido.</span></label></fieldset>
     ${a?'':'<label class="chkl"><input type="checkbox" name="mio" required><span>El artículo es mío, no es robado y las fotos son del artículo real.</span></label>'}
     <div class="sticky-acts"><button class="btn p" id="vgo">${a?'Guardar cambios':'Publicar gratis'}</button><span class="err" id="verr" role="alert"></span></div></form>`);
   const f=$('#fv');
@@ -243,6 +290,25 @@ async function pintaInicio(){
   $('#tiendab').hidden=false;
 }
 
+/* ---------- Administración: identificaciones por revisar ---------- */
+const borraId=p=>sb.storage.from('identidades').remove([p]);
+async function pintaIds(){
+  const w=$('#v-admin .wrap');if(!w||!O.perfil?.es_admin)return;const r=await sb.rpc('identidades_admin');if(r.error)return;
+  let el=w.querySelector('#adm-ids');if(!el){el=document.createElement('div');el.id='adm-ids';w.querySelector('h2').after(el)}
+  const l=r.data||[],pend=l.filter(x=>x.estado==='pendiente'),viejas=l.filter(x=>x.estado!=='pendiente');avisoAdmin(pend.length);
+  const U={};if(pend.length){const u=await sb.storage.from('identidades').createSignedUrls(pend.map(x=>x.archivo),600);for(const x of u.data||[])if(x.signedUrl)U[x.path]=x.signedUrl}
+  el.innerHTML=`<h3 class="h3s">Identificaciones por revisar (${pend.length})</h3>${viejas.length?`<p class="note" style="margin:0 0 12px">Quedaron ${viejas.length} imágenes ya revisadas sin borrar. <button class="linkb" type="button" id="idlimpia" style="color:inherit">Borrarlas ahora</button></p>`:''}
+    ${pend.map(x=>`<div class="rid">${U[x.archivo]?`<a href="${esc(U[x.archivo])}" target="_blank" rel="noopener"><img src="${esc(U[x.archivo])}" alt="Identificación de ${esc(x.nombre)}"></a>`:'<p class="err">La imagen ya no está. Pide otra.</p>'}<div><h3>${esc(x.nombre)}</h3><dl style="margin:8px 0 14px"><dt>CURP</dt><dd>${esc(x.curp)}</dd><dt>Nacimiento</dt><dd>${esc(x.nacimiento||'')}</dd><dt>Enviada</dt><dd>${hace(x.enviado)}</dd></dl>${x.repetido?'<p class="err">Este CURP también está en otra cuenta.</p>':''}
+      <p class="small mute">Compara nombre, CURP y fecha con la foto. Si dudas del CURP, búscalo en <a href="https://www.gob.mx/curp/" target="_blank" rel="noopener">gob.mx/curp</a>.</p><div class="acts" style="margin:10px 0 0"><button class="btn p sm" data-ok="${esc(x.cuenta)}">Coincide, aprobar</button><button class="btn s sm" data-no="${esc(x.cuenta)}">Rechazar</button></div></div></div>`).join('')||'<p class="empty">No hay identificaciones pendientes.</p>'}`;
+  const rev=async(c,ok,n)=>{const x=pend.find(y=>y.cuenta===c);const z=await sb.rpc('identidad_revisar',{p_cuenta:c,p_archivo:x.archivo,p_aprobar:ok,p_nota:n});if(z.error){toast(z.error.message);return}
+    const b=await borraId(x.archivo);toast(b.error?'Guardado, pero la imagen no se borró':ok?'Aprobada. La imagen se borró.':'Rechazada. La imagen se borró.');pintaIds()};
+  el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{b.disabled=true;rev(b.dataset.ok,true,null)});
+  el.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{const {d,cerrar}=dialogo('<h3>Rechazar identificación</h3><label class="field">Motivo (lo verá la persona)<textarea id="idn" rows="3" maxlength="300" required placeholder="No se lee el CURP, manda una foto con más luz"></textarea></label><div class="acts" style="margin:0"><button class="btn p">Rechazar</button><button class="btn s" type="button" data-x>Cancelar</button></div>');
+    d.querySelector('form').onsubmit=e=>{e.preventDefault();const n=$('#idn').value.trim();cerrar();rev(b.dataset.no,false,n)}});
+  const li=$('#idlimpia');if(li)li.onclick=async()=>{li.disabled=true;for(const x of viejas)await borraId(x.archivo);pintaIds()};
+}
+const avisoAdmin=n=>{const a=$('#nav-admin');if(a)a.textContent=n?`Admin (${n})`:'Admin'};
+
 /* ---------- Administración: se agrega al final de #admin ---------- */
 async function pintaAdmin(){
   const w=$('#v-admin .wrap');if(!w||!O.perfil?.es_admin)return;const r=await sb.rpc('tienda_admin');if(r.error)return;
@@ -257,7 +323,8 @@ async function pintaAdmin(){
 
 const wrap=f=>async a=>{await O.ready;return f(a)};
 const adm=O.VIEWS.admin;
-Object.assign(O.VIEWS,{tienda:wrap(vTienda),articulo:wrap(vArticulo),vender:wrap(vVender),admin:async a=>{await adm(a);await pintaAdmin()}});
+Object.assign(O.VIEWS,{identidad:wrap(vIdentidad),privacidad:wrap(vPrivacidad),tienda:wrap(vTienda),articulo:wrap(vArticulo),vender:wrap(vVender),admin:async a=>{await adm(a);await pintaIds();await pintaAdmin()}});
 document.addEventListener('DOMContentLoaded',pintaInicio);
+O.ready.then(async()=>{if(O.perfil?.es_admin){const r=await sb.rpc('identidades_admin');if(!r.error)avisoAdmin((r.data||[]).filter(x=>x.estado==='pendiente').length)}}).catch(()=>{});
 }
 }

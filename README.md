@@ -16,3 +16,11 @@ Para actualizar: leer la hoja, correr el script, subir `datos/carreras.json` al 
 - Precios: una línea por precio, "Preventa: $400", "Día de la carrera: $500".
 - Reglas y Redes del organizador: una por línea (redes como [Facebook](https://...)).
 - Ubicación salida, Ruta GPX, Convocatoria / flyer: enlace. Flyer: enlace a imagen (o ruta img/flyers/C001.jpg en el repo).
+
+## Tienda (compra y venta)
+- `js/tienda.js`: `#tienda`, `#tienda/mis`, `#articulo-N`, `#vender`, `#vender-N`, bloque en el inicio y tabla en `#admin`.
+- `herramientas/tienda.sql`: se corre en Supabase > SQL Editor ANTES de publicar la página. Se puede volver a correr.
+- Ver es público. Contactar y vender piden cuenta con CURP bien formado, ser mayor de edad e identificación aprobada en `#admin` (`#identidad`).
+- La foto de la identificación va al bucket privado `identidades` y se borra al aprobar o rechazar.
+- `#privacidad`: llenar `RM_CFG.responsable` en `index.html` antes de publicar.
+- Los anuncios duran 60 días y se renuevan gratis. Con 3 reportes de personas distintas se ocultan hasta que un admin los revise.

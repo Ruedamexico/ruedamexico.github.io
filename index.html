@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2317171c'/%3E%3Cpolyline points='10,80 26,44 40,64 58,22 74,56 88,56' fill='none' stroke='%23e6007e' stroke-width='10' stroke-linejoin='round' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='80' r='6' fill='%23fff'/%3E%3Ccircle cx='88' cy='56' r='9' fill='%23ffc21a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>window.RM_CFG={url:"https://ovmavebfqhexxwonemqv.supabase.co",key:"sb_publishable_uMk0mCVDVG1RrOu3D0ci4Q_TfwT9EMS"};</script>
+<script>window.RM_CFG={url:"https://ovmavebfqhexxwonemqv.supabase.co",key:"sb_publishable_uMk0mCVDVG1RrOu3D0ci4Q_TfwT9EMS",responsable:{nombre:"",domicilio:"",correo:""}};</script>
 <script src="js/supabase-2.119.2.js"></script>
 <style>
 /* VOICE everyday sport community: energetic but clear, like a good race-day app
@@ -67,7 +67,7 @@ nav.top .wrap{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;min-he
 .tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:13px;font-weight:700;background:var(--card);color:var(--ink)}
 .tag.MTB{background:#d8f3e3;color:#0b5a34}.tag.Ruta{background:#ffe3c2;color:#7a3a00}.tag.Gravel{background:#d3f1ef;color:#0a5550}.tag.Pista{background:#e8ddff;color:#4a2a99}.tag.BMX{background:#ffd6ec;color:#8a0049}
 .pc{font-size:13px;font-weight:600;color:var(--mute)}
-.price{text-align:right;white-space:nowrap}.price b{font:800 24px/1 "Barlow Condensed"}.price small{display:block;color:var(--mute);font-size:14px}
+.price{text-align:right;white-space:nowrap}.price b{font:800 24px/1 "Barlow Condensed"}.price small{display:block;color:var(--mute);font-size:14px}.race .price{max-width:260px;white-space:normal}
 .month{font:800 24px/1 "Barlow Condensed";margin:26px 0 10px;text-transform:capitalize}
 .filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-bottom:8px}
 .filters input,.filters select{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
@@ -171,13 +171,13 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 2.4s ease-out .2s forwards}@keyframes draw{to{stroke-dashoffset:0}}}
 @media(max-width:900px){.hero .wrap,.org .wrap,.fgrid{grid-template-columns:minmax(0,1fr)}.fig{height:240px}.hero .txt{padding-bottom:0}.side{position:static}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters input{grid-column:1/-1}}
-@media(max-width:600px){.race.wi{grid-template-columns:56px 56px minmax(0,1fr)}.thumb{width:56px;height:56px}.race.wi .price{grid-column:3}.fh2{grid-template-columns:minmax(0,1fr)}.hflyer{width:100%;max-height:360px}.links{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.links a{flex:none}.race{grid-template-columns:56px minmax(0,1fr)}.price{grid-column:2;text-align:left}.date b{font-size:32px}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}.fig{height:200px}}
+@media(max-width:600px){.race.wi{grid-template-columns:56px 56px minmax(0,1fr)}.thumb{width:56px;height:56px}.race.wi .price{grid-column:3}.fh2{grid-template-columns:minmax(0,1fr)}.hflyer{width:100%;max-height:360px}.links{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.links a{flex:none}.race{grid-template-columns:56px minmax(0,1fr)}.price{grid-column:2;text-align:left}.race .price{max-width:none}.date b{font-size:32px}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}.fig{height:200px}}
 </style>
 </head>
 <body>
 <nav class="top"><div class="wrap">
   <a class="logo" href="#inicio" aria-label="Rueda México, inicio"><svg viewBox="0 0 100 100" aria-hidden="true"><polyline points="10,80 26,44 40,64 58,22 74,56 88,56" fill="none" stroke="#e6007e" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><circle cx="10" cy="80" r="6" fill="#fff"/><circle cx="88" cy="56" r="9" fill="#ffc21a"/></svg><span>RUEDA <b>MÉXICO</b></span></a>
-  <div class="links"><a href="#inicio" data-v="inicio">Inicio</a><a href="#calendario" data-v="calendario">Calendario</a><a href="#resultados" data-v="resultados">Resultados</a><a href="#organizadores" data-v="organizadores">Organizadores</a><a href="#panel" data-v="panel" id="nav-panel" hidden>Mi panel</a><a href="#entrar" data-v="entrar" id="nav-org">Entrar</a><a href="#admin" data-v="admin" id="nav-admin" hidden>Admin</a></div>
+  <div class="links"><a href="#inicio" data-v="inicio">Inicio</a><a href="#calendario" data-v="calendario">Calendario</a><a href="#tienda" data-v="tienda">Tienda</a><a href="#resultados" data-v="resultados">Resultados</a><a href="#organizadores" data-v="organizadores">Organizadores</a><a href="#panel" data-v="panel" id="nav-panel" hidden>Mi panel</a><a href="#entrar" data-v="entrar" id="nav-org">Entrar</a><a href="#admin" data-v="admin" id="nav-admin" hidden>Admin</a></div>
 </div></nav>
 
 <main>
@@ -209,6 +209,7 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
     <div class="head"><h2>Próximas carreras</h2><a class="btn s" href="#calendario">Ver calendario completo</a></div>
     <div class="races" id="next"><p class="empty">Cargando carreras…</p></div>
   </div></div>
+  <div class="band" id="tiendab" hidden style="padding-top:0"><div class="wrap" id="tienda-inicio"></div></div>
   <div class="band" id="recentb" hidden style="padding-top:0"><div class="wrap">
     <div class="head"><h2>Resultados recientes</h2><a class="btn s" href="#resultados">Ver todas las carreras corridas</a></div>
     <div class="races" id="recent"></div>
@@ -278,6 +279,11 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
 <section id="v-evento" hidden></section>
 <section id="v-cuenta" hidden></section>
 <section id="v-ranking" hidden></section>
+<section id="v-tienda" hidden></section>
+<section id="v-articulo" hidden></section>
+<section id="v-vender" hidden></section>
+<section id="v-identidad" hidden></section>
+<section id="v-privacidad" hidden></section>
 </main>
 
 <section class="band org" id="orgband"><div class="wrap">
@@ -287,7 +293,7 @@ legend{font:800 22px/1 "Barlow Condensed";padding:0 6px}
 
 <footer class="band"><div class="wrap">
   <div><b style="color:#fff">Rueda México</b> · Todo el ciclismo de México, en un solo lugar.</div>
-  <div><a href="https://www.facebook.com/ruedamexico" rel="noopener" target="_blank">Facebook</a> · <a href="https://www.instagram.com/ruedamexico.mx/" rel="noopener" target="_blank">Instagram</a></div>
+  <div><a href="https://www.facebook.com/ruedamexico" rel="noopener" target="_blank">Facebook</a> · <a href="https://www.instagram.com/ruedamexico.mx/" rel="noopener" target="_blank">Instagram</a> · <a href="#privacidad">Aviso de privacidad</a></div>
   <div style="width:100%;font-size:13px">La información de cada carrera la publica su organizador. Confirma siempre con él antes de viajar.</div>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
@@ -465,14 +471,14 @@ function renderFicha(id){
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 
-const ORGV=['entrar','nueva-clave','panel','publicar','admin','inscribir','pase','evento','cuenta','ranking'];
+const ORGV=['entrar','nueva-clave','panel','publicar','admin','inscribir','pase','evento','cuenta','ranking','tienda','articulo','vender','identidad','privacidad'];
 function route(){
   const h=location.hash.slice(1)||'inicio';let arg;
   let view=h.startsWith('carrera-')?'carrera':(['inicio','calendario','resultados','organizadores',...ORGV].includes(h)?h:'inicio');
   if(/^publicar-\d+$/.test(h)){view='publicar';arg=h.slice(9)}
-  let m;if(m=/^inscribir-O(\d+)$/.exec(h)){view='inscribir';arg=m[1]}else if(m=/^pase-([A-Za-z0-9]+)$/.exec(h)){view='pase';arg=m[1]}else if(m=/^evento-(\d+(?:\/\w+)?)$/.exec(h)){view='evento';arg=m[1]}else if(m=/^cuenta\/(\w+)$/.exec(h)){view='cuenta';arg=m[1]}else if(m=/^entrar-(\w+)$/.exec(h)){view='entrar';arg=m[1]}else if(m=/^ranking-(\d+)$/.exec(h)){view='ranking';arg=m[1]}
+  let m;if(m=/^inscribir-O(\d+)$/.exec(h)){view='inscribir';arg=m[1]}else if(m=/^pase-([A-Za-z0-9]+)$/.exec(h)){view='pase';arg=m[1]}else if(m=/^evento-(\d+(?:\/\w+)?)$/.exec(h)){view='evento';arg=m[1]}else if(m=/^cuenta\/(\w+)$/.exec(h)){view='cuenta';arg=m[1]}else if(m=/^entrar-(\w+)$/.exec(h)){view='entrar';arg=m[1]}else if(m=/^ranking-(\d+)$/.exec(h)){view='ranking';arg=m[1]}else if(h==='tienda/mis'){view='tienda';arg='mis'}else if(m=/^(articulo|vender)-(\d+)$/.exec(h)){view=m[1];arg=m[2]}
   for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+view;
-  for(const a of document.querySelectorAll('.links a'))a.toggleAttribute('aria-current',a.dataset.v===view||(view==='carrera'&&a.dataset.v===((R.find(x=>'carrera-'+x.ID===h)&&isPast(R.find(x=>'carrera-'+x.ID===h)))?'resultados':'calendario'))||((view==='publicar'||view==='evento')&&a.dataset.v==='panel'));
+  for(const a of document.querySelectorAll('.links a'))a.toggleAttribute('aria-current',a.dataset.v===view||(view==='carrera'&&a.dataset.v===((R.find(x=>'carrera-'+x.ID===h)&&isPast(R.find(x=>'carrera-'+x.ID===h)))?'resultados':'calendario'))||((view==='publicar'||view==='evento')&&a.dataset.v==='panel')||((view==='articulo'||view==='vender')&&a.dataset.v==='tienda'));
   $('#orgband').hidden=view==='organizadores'||ORGV.includes(view);
   if(ORGV.includes(view)){if(window.RM_ORG)RM_ORG.VIEWS[view](arg);else $('#v-'+view).innerHTML='<div class="band"><div class="wrap"><p>Cargando…</p></div></div>'}
   if(view!=='carrera')document.title='Rueda México';
@@ -490,7 +496,7 @@ window.addEventListener('hashchange',route);
 const valid=r=>r&&r.ID&&/^\d{4}-\d{2}-\d{2}$/.test(r['Fecha']||'')&&r['Ficha']!=='Cancelada';
 const orgRaces=()=>window.RM_ORG?RM_ORG.publicadas().catch(()=>[]):Promise.resolve([]);
 async function reload(){const o=await orgRaces();R=R.filter(r=>!/^O/.test(r.ID)).concat(o.filter(valid)).sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));for(const k in extra)delete extra[k];renderNext()}
-window.RM={esc,has,score,toast,pd,MES,reload,route};
+window.RM={carreras:()=>R,esc,has,score,toast,pd,MES,reload,route};
 document.addEventListener('DOMContentLoaded',()=>{
 Promise.all([fetch('datos/carreras.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),fetch('datos/seriales.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])]).then(([d,ss])=>{for(const x of (Array.isArray(ss)?ss:[]))if(x&&x.ID)SER[x.ID]=x;
   R=(Array.isArray(d)?d:[]).filter(r=>r&&r.ID&&/^\d{4}-\d{2}-\d{2}$/.test(r['Fecha']||'')&&r['Ficha']!=='Cancelada').sort((a,b)=>a['Fecha'].localeCompare(b['Fecha']));
@@ -506,7 +512,8 @@ route();
 <script src="js/org.js?v=7"></script>
 <script src="js/serial.js?v=3"></script>
 <script src="js/insc.js?v=6"></script>
-<script src="js/cuenta.js?v=3"></script>
+<script src="js/cuenta.js?v=4"></script>
 <script src="js/demo.js?v=1"></script>
+<script src="js/tienda.js?v=1"></script>
 </body>
 </html>

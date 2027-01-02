@@ -11,6 +11,8 @@ const box=(id,html)=>{const v=$('#v-'+id);v.innerHTML=`<div class="band"><div cl
 const pesos=n=>'$'+Number(n).toLocaleString('es-MX',{maximumFractionDigits:0});
 const ESTADOS=['Aguascalientes','Baja California','Baja California Sur','Campeche','Chiapas','Chihuahua','Ciudad de México','Coahuila','Colima','Durango','Estado de México','Guanajuato','Guerrero','Hidalgo','Jalisco','Michoacán','Morelos','Nayarit','Nuevo León','Oaxaca','Puebla','Querétaro','Quintana Roo','San Luis Potosí','Sinaloa','Sonora','Tabasco','Tamaulipas','Tlaxcala','Veracruz','Yucatán','Zacatecas'];
 const CATS=['Bicicletas','Cuadros','Ruedas y llantas','Componentes','Ropa y calzado','Cascos y protección','Electrónica','Rodillos','Accesorios','Otro'];
+const W=(x,y,q)=>`<circle cx="${x}" cy="${y}" r="${q}"/>`;
+const ICO={'Bicicletas':W(10,32,8)+W(38,32,8)+'<path d="M10 32l8-16h14L23 32H10M18 16l5 16M32 16l6 16M15 12h6M32 16l-1-5h6"/>','Cuadros':'<path d="M8 36l10-22h20L24 36H8M18 14l6 22M38 14l3 8M15 8l3 6"/>'+W(24,36,3),'Ruedas y llantas':W(24,24,18)+W(24,24,12)+W(24,24,2)+'<path d="M24 12v24M12 24h24"/>','Componentes':W(24,24,11)+W(24,24,4)+'<path d="M24 13V7M24 41v-6M13 24H7M41 24h-6M16 16l-4-4M36 36l-4-4M32 16l4-4M12 36l4-4"/>','Ropa y calzado':'<path d="M17 8l-11 7 4 9 5-3v19h18V21l5 3 4-9-11-7q-7 6-14 0z"/>','Cascos y protección':'<path d="M6 32Q5 11 25 11q17 0 17 18l-5 5Q24 26 10 36zM17 28q2-10 7-12M27 27q0-7 4-10"/>','Electrónica':'<rect x="13" y="6" width="22" height="36" rx="5"/><path d="M18 13h12v14H18zM22 35h4"/>','Rodillos':W(24,19,13)+W(24,19,2)+'<path d="M24 19L10 42M24 19l14 23M6 42h36"/>','Accesorios':'<path d="M17 16h14v24q0 2-2 2H19q-2 0-2-2zM20 16v-5h8v5M21 11V6h6v5M17 25h14"/>','Otro':W(11,24,3)+W(24,24,3)+W(37,24,3)};
 const COND=['Nuevo','Como nuevo','Buen estado','Con detalles','Para refacciones'];
 const DISC=['Ruta','MTB','Gravel','Pista','BMX','Urbana','Triatlón','Infantil'];
 const SIT={activo:['Publicado','verde'],pausado:['Pausado','gris'],vendido:['Vendido','gris'],oculto:['En revisión','rojo'],vencido:['Vencido','amarillo']};
@@ -32,7 +34,12 @@ if(!document.getElementById('tienda-css')){const st=document.createElement('styl
 .art h3{font:600 16px/1.3 Barlow,sans-serif;margin:0;overflow-wrap:anywhere}
 .art small{color:var(--mute);font-size:14px;display:block}
 .art .sello{position:absolute;left:8px;top:8px;background:var(--asf);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
-.tfil{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.cats button{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 14px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;line-height:1.2;text-align:left;cursor:pointer}
+.cats button:hover{box-shadow:inset 0 0 0 2px var(--rosa)}.cats button[aria-pressed=true]{background:var(--rosa);color:#fff}
+.cats svg{width:38px;height:38px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.cats small{display:block;font-weight:500;font-size:14px;opacity:.8}
+.tfil{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
 .tfil input,.tfil select{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
 .gal .main{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--card);border-radius:14px}
 .gal .mini{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding:3px}
@@ -55,8 +62,8 @@ if(!document.getElementById('tienda-css')){const st=document.createElement('styl
 .rid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--line)}.rid img{width:100%;border-radius:10px;display:block;background:var(--card)}@media(max-width:600px){.rid{grid-template-columns:minmax(0,1fr)}}
 .tcta{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card);border-radius:16px;padding:20px 22px}
 .tcta p{margin:4px 0 0;color:var(--mute)}
-@media(max-width:900px){.artg{grid-template-columns:minmax(0,1fr);grid-template-areas:"g" "s" "d";grid-template-rows:none}#tienda-inicio .arts{grid-template-columns:repeat(2,minmax(0,1fr))}.tfil{grid-template-columns:repeat(3,minmax(0,1fr))}.tfil input{grid-column:1/-1}}
-@media(max-width:600px){.arts{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.art .pr{font-size:23px}.tfil{grid-template-columns:repeat(2,minmax(0,1fr))}.mio{grid-template-columns:72px minmax(0,1fr)}.mio>img,.mio>.sinf{width:72px;height:60px}.mio .acts{grid-column:1/-1}}
+@media(max-width:900px){.artg{grid-template-columns:minmax(0,1fr);grid-template-areas:"g" "s" "d";grid-template-rows:none}#tienda-inicio .arts{grid-template-columns:repeat(2,minmax(0,1fr))}.cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.arts{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.art .pr{font-size:23px}.tfil{grid-template-columns:repeat(2,minmax(0,1fr))}.tfil input{grid-column:1/-1}.cats{grid-template-columns:none;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:39%;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin-right:-16px;padding:3px 16px 6px 0}.cats button{scroll-snap-align:start;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-height:88px;padding:10px 12px}.mio{grid-template-columns:72px minmax(0,1fr)}.mio>img,.mio>.sinf{width:72px;height:60px}.mio .acts{grid-column:1/-1}}
 `;document.head.append(st)}
 
 /* ---------- Alta: cuenta + CURP + identificación (comprador y vendedor) ---------- */
@@ -131,13 +138,15 @@ async function vTienda(tab){
   const ests=[...new Set(l.map(a=>a.estado))].sort((a,b)=>a.localeCompare(b,'es'));if(F.est&&!ests.includes(F.est))F.est='';
   v.innerHTML=`<div class="band"><div class="wrap"><div class="head"><div><h2>Tienda ciclista</h2><p class="mute">Bicis, componentes y equipo de otros ciclistas. Publicar es gratis y no cobramos comisión.</p></div>
     <div class="acts" style="margin:0"><a class="btn p" href="#vender">Vender algo</a>${O.user?'<a class="btn s" href="#tienda/mis">Mis anuncios</a>':''}</div></div>
-    ${l.length?`<div class="tfil" role="search"><input id="tq" type="search" placeholder="Buscar marca, modelo, talla o ciudad" aria-label="Buscar en la tienda" value="${esc(F.q)}">
-      <select id="tc" aria-label="Categoría">${opts(CATS,F.cat,'Categoría: todas')}</select><select id="te" aria-label="Estado">${opts(ests,F.est,'Estado: todos')}</select>
+    ${l.length?`<div class="cats" id="tc" role="group" aria-label="Tipo de artículo">${CATS.map(c=>{const n=l.filter(a=>a.categoria===c).length;return `<button type="button" data-c="${esc(c)}" aria-pressed="${F.cat===c}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICO[c]}</svg><span>${esc(c)}<small>${n===1?'1 anuncio':n?n+' anuncios':''}</small></span></button>`}).join('')}</div><div class="tfil" role="search"><input id="tq" type="search" placeholder="Buscar marca, modelo, talla o ciudad" aria-label="Buscar en la tienda" value="${esc(F.q)}">
+      <select id="te" aria-label="Estado">${opts(ests,F.est,'Estado: todos')}</select>
       <select id="to" aria-label="Ordenar">${[['','Más recientes'],['menor','Precio: menor'],['mayor','Precio: mayor']].map(([k,t])=>`<option value="${k}" ${F.ord===k?'selected':''}>${t}</option>`).join('')}</select></div>
       <p class="count" id="tn" role="status"></p><div id="tl"></div>`:`<div class="empty"><p><b>La tienda acaba de abrir.</b></p><p>Publica lo que ya no usas y sé el primer anuncio que vean los ciclistas que entran a buscar carreras.</p><p><a class="btn p" href="#vender">Publicar el primer artículo</a></p></div>`}</div></div>`;
   if(!l.length)return;
-  const pinta=()=>{const x=filtrar(l.slice());$('#tn').textContent=x.length===1?'1 artículo':`${x.length} artículos`;$('#tl').innerHTML=x.length?`<div class="arts" style="margin-top:14px">${x.map(tarjeta).join('')}</div>`:'<p class="empty">No hay artículos con esos filtros. Prueba con otra categoría o estado.</p>'};
-  for(const [id,k] of [['tq','q'],['tc','cat'],['te','est'],['to','ord']])$('#'+id).addEventListener(id==='tq'?'input':'change',e=>{F[k]=e.target.value;pinta()});
+  const pinta=()=>{const x=filtrar(l.slice());const ac=F.cat&&l.every(a=>a.categoria!==F.cat);$('#tn').innerHTML=`${x.length===1?'1 artículo':x.length+' artículos'}${F.cat?` en ${esc(F.cat)} · <button class="linkb" type="button" id="tx">Ver todo</button>`:''}`;const tx=$('#tx');if(tx)tx.onclick=()=>{cat('');$('#tq').focus()};$('#tl').innerHTML=x.length?`<div class="arts" style="margin-top:14px">${x.map(tarjeta).join('')}</div>`:`<p class="empty">${ac?'Todavía no hay anuncios aquí. <a href="#vender">Publica el primero</a>, es gratis.':'No hay artículos con esos filtros. Prueba con otro tipo de artículo o estado.'}</p>`};
+  for(const [id,k] of [['tq','q'],['te','est'],['to','ord']])$('#'+id).addEventListener(id==='tq'?'input':'change',e=>{F[k]=e.target.value;pinta()});
+  const cat=c=>{F.cat=c;$('#tc').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));pinta()};
+  $('#tc').querySelectorAll('button').forEach(b=>b.onclick=()=>cat(F.cat===b.dataset.c?'':b.dataset.c));
   pinta();
 }
 
